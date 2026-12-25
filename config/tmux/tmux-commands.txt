@@ -1,0 +1,68 @@
+# One command per line:  command | what it does      Sections start with ##
+# Lines starting with > are explanation text
+# width 68 38
+
+## How to use these
+> Type them in any terminal. Inside tmux you can also press Ctrl+b then : and type the command without the word tmux.
+> work and logs are example names. A number after -t is a tab or split number.
+
+## Sessions: start and return
+tmux | Start a new session
+tmux new -s work | Start one called work
+tmux ls | List all sessions
+tmux attach | Return to the last one
+tmux attach -t work | Return to work
+tmux attach -d -t work | ... only in this window
+tmux switch -t work | Jump there from inside
+tmux rename-session work2 | Rename this session
+tmux detach | Hide it, keeps running
+
+## Sessions: end
+tmux kill-session | End this session
+tmux kill-session -t work | End work
+tmux kill-session -a | End all the others
+tmux kill-server | End everything at once
+
+## Tabs (tmux calls them windows)
+tmux neww | New tab
+tmux neww -n logs | New tab called logs
+tmux neww -c ~/Downloads | New tab in a folder
+tmux neww btop | New tab running a program
+tmux projects | Recent projects, opens in this tab
+tmux tree | Pick a folder in the tree
+tmux renamew logs | Rename this tab
+tmux selectw -t 3 | Go to tab 3
+tmux swapw -d -t 1 | Swap with tab 1
+tmux lsw | List tabs
+tmux killw -t 3 | Close tab 3
+tmux killw -a | Close all other tabs
+
+## Splits (tmux calls them panes)
+tmux splitw -h | Split side by side
+tmux splitw -v | Split top and bottom
+tmux splitw -h -l 30% | New one takes 30%
+tmux splitw -h btop | Split running a program
+tmux selectp -t 2 | Go to split 2
+tmux resizep -R 10 | Move the edge right by 10
+tmux resizep -Z | Zoom in / out
+tmux swapp -s 1 -t 2 | Swap splits 1 and 2
+tmux breakp | Turn split into a tab
+tmux joinp -h -s :3 | Bring tab 3 in as a split
+tmux selectl tiled | Arrange as a grid
+tmux selectl even-horizontal | Arrange as columns
+tmux killp -a | Close all other splits
+
+## Do things automatically
+tmux new -d -s job "make" | Run in the background
+tmux send -t 2 "ls" Enter | Type into split 2
+tmux setw synchronize-panes | Type in all splits, on/off
+tmux capturep -p -S -200 > out.txt | Save the last 200 lines
+tmux pipep -o "cat >> log.txt" | Record output, on/off
+
+## Settings and help
+tmux source ~/.config/tmux/tmux.conf | Reload the settings
+tmux lsk | List all shortcuts
+tmux lscm | List all commands
+tmux show -g | Show all options
+tmux set -g mouse off | Change one until restart
+man tmux | Full manual (Esc closes)

@@ -1,0 +1,11 @@
+[flavor]
+dark = "gruvbox-dark"
+light = "gruvbox-dark"
+
+# No file icons
+[icon]
+globs = []
+dirs = []
+files = []
+exts = []
+conds = []

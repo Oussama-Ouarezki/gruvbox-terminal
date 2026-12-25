@@ -1,0 +1,4 @@
+__pycache__/
+favorites.txt
+*.new~
+pictures.json

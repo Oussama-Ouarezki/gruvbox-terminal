@@ -1,0 +1,149 @@
+# One shortcut per line:  keys | what it does      Sections start with ##
+# Lines starting with > are explanation text
+# "^b x" means: press Ctrl+b, let go, then press x
+
+## Start here
+^b Space | Menu with everything in it
+^b ? | This cheatsheet. Your favorites: right arrow, choose a line, Enter puts a star on it
+Esc | Normal mode, go back, close
+Ctrl+t | New tab
+Ctrl+Shift+T | All your sessions, with what is in them
+Ctrl+Shift+Q | Close this terminal for good, nothing keeps running
+^b a | See all terminals live
+^b r | Reload the tmux settings
+^b : | Type a tmux command
+exit | Close this split or tab
+clear | Empty the terminal, the picture stays on top (Ctrl+l too). Without the picture: command clear
+lake room | Change the picture: lake, mountain (sheep, guests), room (somebody codes) or boat (somebody fishes). For ten minutes, or until lake auto
+^b A | Pictures: choose which ones take turns, and how long each one stays (lake menu does the same)
+lake storm | Change the lake: clear clouds wind rain storm rainbow snow fog aurora stars fireflies, and an hour (lake snow 22). lake auto = back
+
+## Tabs
+Ctrl+1 ... 9 | Go to tab by number
+Ctrl+t | New tab (also ^b t)
+Ctrl+Shift+W | Close tab (also ^b w)
+^b c | Close this split or tab
+^b o | Close all other tabs
+Ctrl+Tab | Next tab (+Shift: previous)
+^b n / p | Next / previous tab
+^b Tab | Back to the last tab
+^b , | Rename tab
+Mouse click | Pick a tab, or × to close it
+> Green number: something new was printed. Red text: it rang the bell.
+
+## Splits
+^b s | Split the longer side
+^b | | Split side by side
+^b - | Split top and bottom
+Ctrl+h j k l | Move (also in Neovim)
+^b H J K L | Resize
+^b z | Zoom in / out
+^b Space 2 Space | Change the layout
+^b { / } | Swap with previous / next
+^b ! | Turn split into a tab
+^b q | Show split numbers
+^b c | Close split
+
+## Names (optional)
+^b T | Labels on / off
+^b N | Name this terminal
+^b $ | Name this session (shown at the top left; a click there shows all sessions)
+
+## Popups
+^b f | Recent projects, same tab
+^b F | New folder, and go into it. ideas/2027 makes both, ~/work or /tmp/x makes it somewhere else
+^b g | Git (lazygit)
+Ctrl+\ | Floating terminal on / off
+Ctrl+d | End the floating terminal
+^b m | System monitor
+^b P | Search and stop programs
+
+## System monitor (^b m)
+> Check the highlighted line before t or K.
+f | Search (Enter when done)
+j / k | Select program
+t | Stop it
+K | Force kill it
+Delete | Clear search
+Esc | Leave search, then close
+
+## Sessions: why is my old work still here?
+> tmux runs behind the window. Closing the window with the mouse only hides it: your programs keep running, and the next terminal brings them back, even days later. A restart of the computer clears everything.
+> Session = one terminal window with all its tabs. Tab = one page in it. Split = a part of a tab. Practice: ^b $ gives it a name, Ctrl+Shift+T shows them all, Enter goes in.
+Ctrl+Shift+T | See all sessions. At the right: what is in them, live
+Ctrl+Shift+T, then Enter | Go there (the session you were in before is chosen already)
+Ctrl+Shift+T, then up down | Another session; left right: another tab
+Ctrl+Shift+T, then m | Merge: all its tabs go into another session, and keep running
+Ctrl+Shift+T, then t | Move only this tab to another session
+Ctrl+Shift+T, then u | Undo the merge: they are two sessions again
+Ctrl+Shift+T, then n r x | New session, rename it, end it (asks first)
+Ctrl+Shift+T, then / | Find a session by name, program or folder
+exit | Really close (each split)
+Ctrl+Shift+Q | Close this terminal and end its session, with all its tabs (also ^b X). Asks when a program is running
+Close the window with the mouse | Only the window closes: the session keeps running, and the next terminal brings it back
+^b d | Hide it, keep it running
+tclean | End all hidden sessions
+^b + | Merge at once: the last other session comes here (another one: Ctrl+Shift+T, choose it, m)
+^b ( / ) | Previous / next session
+tmux new -s work | New session with a name (outside tmux; inside: ^b : then new -s work)
+tmux attach | Come back to a session
+
+## Copy and scroll
+Mouse wheel | Scroll
+Mouse drag | Select and copy
+Shift+drag | Select the kitty way
+^b [ | Scroll with the keyboard
+v then y | Select, copy (after ^b [)
+i | Back to typing
+/ or ? | Search down / up (after ^b [)
+^b ] | Paste
+Esc | Leave scroll mode
+
+## File manager (Yazi)
+^b y | Open it in a new tab
+y | Open it here (type y, Enter)
+j / k / Enter | Move / open
+Backspace | Up one folder
+. | Terminal in this folder
+/ | Fuzzy find
+H | Show hidden files
+Space | Select
+a / r / d | New / rename / to trash
+y / x / p | Copy / cut / paste
+~ | All its keys
+Esc | Clear selection, then quit
+
+## Folders without cd
+> Same tree and keys as in Neovim. Press \ on an empty line, or any time in normal mode.
+\ | Open the tree
+j / k | Down / up
+Enter | Open folder, or edit file
+. | Go to this folder
+Backspace | Up one folder
+/ | Fuzzy find files
+D | Fuzzy find folders
+H | Show hidden files
+Esc | Cancel
+^b e | Same tree, from anywhere
+> A folder opens in the tab you are in. When a program is running there, it opens in another tab instead.
+
+## Shell
+Ctrl+Shift+B | Glass (blur) on / off
+^b Y | Themes for the bar, icons on / off
+Ctrl+r | Search history
+Alt+t | Find a file
+Alt+c | Fuzzy find a folder, go
+z name | Jump to a known folder
+zi | Pick a known folder
+ll / la / lt | Lists / hidden / tree
+v / lg | Neovim / lazygit
+gs / gd | Git status / git diff
+cheat / cheat tmux | Cheatsheet / commands
+man, git log, less | Esc closes them
+
+## Esc in Neovim
+> Closes the window you are in when it is a helper: search, file tree, git, help, floating windows. Your files stay open.
+Esc | Close helper window
+Esc Esc | Hide floating terminal
+Space c | Close file
+

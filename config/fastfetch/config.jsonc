@@ -1,0 +1,15 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": { "type": "small", "padding": { "top": 1, "left": 2, "right": 3 } },
+  "display": { "separator": "  ", "size": { "ndigits": 0, "binaryPrefix": "jedec" }, "color": { "keys": "yellow", "title": "red" } },
+  "modules": [
+    "title",
+    { "type": "os", "key": "os     " },
+    { "type": "kernel", "key": "kernel " },
+    { "type": "uptime", "key": "uptime " },
+    { "type": "datetime", "key": "date   ", "format": "{weekday} {day-in-month} {month-name} {year}, {hour-pretty}:{minute-pretty}" },
+    { "type": "disk", "key": "storage", "folders": "/", "format": "{size-used} of {size-total} used ({size-percentage})" },
+    "break",
+    "colors"
+  ]
+}

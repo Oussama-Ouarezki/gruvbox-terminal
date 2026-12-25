@@ -1,0 +1,14 @@
+# The same keys as in the folder tree. Everything else is Yazi's default: a new, r rename,
+# d trash, y copy, x cut, p paste, Space select, ~ shows all keys.
+[mgr]
+prepend_keymap = [
+  { on = "<Esc>",       run = "plugin esc",      desc = "Clear the selection or search, otherwise quit" },
+  { on = "<Enter>",     run = "plugin enter",    desc = "Open the folder or file" },
+  { on = ".",           run = "quit",            desc = "Go to this folder in the terminal" },
+  { on = "<Backspace>", run = "leave",           desc = "Up one folder" },
+  { on = "H",           run = "hidden toggle",   desc = "Show or hide hidden files" },
+  { on = "/",           run = "plugin fzf",      desc = "Fuzzy find" },
+  { on = "D",           run = "plugin zoxide",   desc = "Jump to a folder you use often" },
+  { on = "F",           run = 'shell --orphan "xdg-open ."', desc = "Open this folder in the file manager" },
+  { on = "q",           run = "quit --no-cwd-file", desc = "Quit" },
+]

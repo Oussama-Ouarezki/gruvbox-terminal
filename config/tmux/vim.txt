@@ -1,0 +1,108 @@
+# One shortcut per line:  keys | what it does      Sections start with ##
+# Lines starting with > are explanation text
+
+## Modes
+> The box at the top left shows the mode. The cursor is a thin line while typing and a block in normal mode.
+Esc (Caps Lock) | Normal mode
+i / a / I / A | Back to typing
+v | Select in the command
+R / r | Replace
+Enter | Run the command
+
+## Edit the command (normal mode)
+h l w b e 0 $ | Move
+f x / t x ; , | Jump to a letter
+dw dd D x | Delete
+cw ciw cc C | Change
+ci" / di" / yi" | Inside quotes
+yy / y / p | Copy / paste (clipboard)
+u / Ctrl+r | Undo / redo
+~ gu gU | Change case
+Space e | Edit it in real Neovim
+Up / Down | Earlier commands
+
+## Go up into the output (normal mode)
+> The line numbers show you are in the output. i goes back to typing, Esc to the command.
+k | One line up
+Ctrl+u / Ctrl+d | 7 lines up / down
+gg / G | Top / bottom
+3k, 10j ... | Counts work here
+/ or ? then n N | Search down / up
+* / # | Search word under cursor
+v / V / Ctrl+v | Select, lines, block
+y / yy / yiw / Y | Copy
+H M L zz zt zb | Screen top, middle ...
+{ / } | Previous / next block
+
+## : commands (normal mode)
+> Tab completes, Up brings back earlier ones, Esc cancels.
+:q | Close this split or tab
+:qa | End the session (asks)
+:vs / :sp | Split beside / below
+:vs file | ... and open a file
+:e file | Edit a file here
+:tabnew / :tabc | New / close tab
+:tabo / :only | Keep this tab / split only
+:b 3 | Go to tab 3
+:ls | All terminals
+:w name | Save the output to a file
+:120 | Go to output line 120
+:!command | Run a command
+:h name | Manual page
+:projects | Recent projects
+:Telescope ... | find_files, live_grep ...
+
+## Ctrl+w windows (normal mode)
+v / s | Split beside / below
+h j k l / w / p | Move / next / last
+c or q / o | Close / keep only this
+= / _ | Equal sizes / zoom
++ - < > | Resize
+H J K L / x | Swap
+T | Turn into a tab
+
+## Splits (in Neovim and in the terminal)
+> The same keys work in both, in normal mode.
+Space | | Split beside
+Space - | Split below
+Space S | Split the longer side
+Ctrl+h j k l | Move between splits
+Ctrl+w v / s | Split beside / below
+Ctrl+w c / o | Close / keep only this
+Ctrl+w = | Equal sizes
+Ctrl+w + - < > | Resize
+Ctrl+w H J K L | Move the split
+:vs / :sp name | Open a file in a split
+
+## Folders and projects (in Neovim)
+> Picking a folder replaces the old one: its saved files leave the tabs. Unsaved files, terminals and running notebooks stay.
+Space s p | Recent projects
+\ then . | Work in this folder
+Space b o | Bring back a closed file
+
+## Space (normal mode)
+> Same letters as in your Neovim. Wait a moment after Space and the menu opens.
+Space Space | Open terminals
+Space s f | Find files
+Space s g | Find text in files
+Space s . | Recent files
+Space s n | Neovim files
+Space s p | Projects
+Space s h | Manual pages
+Space s k | This sheet
+Space / | Find in this terminal
+Space o | Output in Neovim
+Space l g | LazyGit
+Space t | New tab
+Space T | Terminal menu: f float, t below, v beside
+Space c | Close
+Space q s | Sessions
+Space d a | Dashboard
+\ | File tree
+
+## Tabs (normal mode)
+Tab / Shift+Tab | Next / previous tab
+gt / gT | Same
+
+## Turn it off
+> Run  set -Ux NO_VIM 1  and open a new terminal. To turn it on again: set -eU NO_VIM

@@ -1,0 +1,2 @@
+# Esc goes back one step, and closes lazygit at the top level
+quitOnTopLevelReturn: true
