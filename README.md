@@ -10,14 +10,14 @@ New tabs open with a moving ASCII picture. This is one of four; the others are a
 
 ## Install
 
-For **Ubuntu, Debian, Pop!_OS and Mint** (x86_64):
+For **Ubuntu, Debian, Pop!_OS and Mint** (x86_64). I use it on Pop!_OS 22.04, and the installer is tested on fresh Ubuntu 22.04 and 24.04:
 
 ```bash
 git clone https://github.com/Oussama-Ouarezki/gruvbox-terminal ~/.gruvbox-terminal
 ~/.gruvbox-terminal/install.sh
 ```
 
-It asks for your password once, for the system packages. Then log out and back in, open **kitty**, and press `Ctrl+b`, then `?` to see all shortcuts.
+It asks for your password for the system packages, and whether fish should become your standard shell (say yes, this terminal needs it). On a slow connection the Neovim plugins take a while; if they don't finish, run it again and it goes on from there. Then log out and back in, open **kitty**, and press `Ctrl+b`, then `?` to see all shortcuts.
 
 - Settings you already have are **moved to `~/.gruvbox-terminal-backup`**, not deleted. Your `config.fish` stays as it is.
 - The programs go into `~/.local`, in fixed versions with checksums ([downloads.tsv](downloads.tsv)).
