@@ -1235,6 +1235,7 @@ require "kickstart.plugins.molten",
   -- In normal mode type `<space>sh` then write `lazy.nvim-plugin`
   -- you can continue same window with `<space>sr` which resumes last telescope search
 }, {
+  git = { timeout = 1200 }, -- seconds for one plugin; the usual 120 are too few on a slow connection
   ui = {
     -- If you are using a Nerd Font: set icons to an empty table which will use the
     -- default lazy.nvim defined Nerd Font icons, otherwise define a unicode icons table

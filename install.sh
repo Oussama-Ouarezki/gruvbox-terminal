@@ -106,7 +106,7 @@ export PATH="$BIN:$PATH"
 if [ $nvim = yes ]; then
   say "Neovim plugins"
   echo "  This can take several minutes on a slow connection."
-  timeout 900 nvim --headless "+Lazy! restore" +qa > "$STAMP/nvim.log" 2>&1 || echo "  Neovim reported a problem, see ${STAMP/#$HOME/\~}/nvim.log"
+  timeout 2400 nvim --headless "+Lazy! restore" +qa > "$STAMP/nvim.log" 2>&1 || echo "  Neovim reported a problem, see ${STAMP/#$HOME/\~}/nvim.log"
   echo "  $(ls "$L/share/nvim/lazy" 2>/dev/null | wc -l) plugins"
 fi
 f=$(command -v fish)
