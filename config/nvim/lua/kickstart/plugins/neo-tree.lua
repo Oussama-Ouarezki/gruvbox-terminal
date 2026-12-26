@@ -19,6 +19,7 @@ return {
       window = {
         mappings = {
           ["\\"] = "close_window",
+          ["A"] = { "add_directory", config = { insert_as = "sibling", show_path = "relative" } }, -- new folder: in the open folder under the cursor, otherwise beside it
           ["."] = function(state) require("custom.projects").from_tree(state) end, -- work in this folder
           ["<esc>"] = function(state) -- closes the preview first, then the tree
             local preview = require("neo-tree.sources.common.preview").is_active()

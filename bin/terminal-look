@@ -1,0 +1,112 @@
+#!/usr/bin/python3
+"""The colours of the terminal: terminal-look violet | red | blue | gruvbox
+
+All files below are written with the colours of one palette. This program finds which one it is (config/tmux/look.txt) and exchanges every
+colour for the same one of the other palette, so going back gives exactly the same files. The simple looks also get the bar "lines", the short
+prompt (config/starship/lines.toml) and the card with the sign that floats (config/tmux/greet.py)."""
+import colorsys
+import json
+import os
+import pathlib
+import re
+import signal
+import subprocess
+import sys
+
+R = pathlib.Path(os.environ.get("LOOK_ROOT") or pathlib.Path(__file__).resolve().parent.parent)        # LOOK_ROOT: another copy
+C = R / "config"
+NAME = C / "tmux/look.txt"
+GRUV = {"ink": "0f0c0a", "bg_h": "1d2021", "bg": "282828", "bg_s": "32302f", "bg1": "3c3836", "bg2": "504945", "bg3": "665c54", "bg4": "7c6f64", "grey": "928374",
+        "fg4": "a89984", "fg3": "bdae93", "fg2": "d5c4a1", "fg1": "ebdbb2", "fg0": "fbf1c7",
+        "red": "fb4934", "red_": "cc241d", "green": "b8bb26", "green_": "98971a", "main": "fabd2f", "main_": "d79921", "blue": "83a598", "blue_": "458588",
+        "purple": "d3869b", "purple_": "b16286", "aqua": "8ec07c", "aqua_": "689d6a", "second": "fe8019", "second_": "d65d0e"}
+# gruvbox-material, the colours of Neovim: its own names, and which of ours they become
+NVIM = {"bg_dim": "bg_h", "bg0": "bg", "bg1": "bg1", "bg2": "bg1", "bg3": "bg2", "bg4": "bg2", "bg5": "bg3", "bg_statusline1": "bg1", "bg_statusline2": "bg1", "bg_statusline3": "bg2",
+        "bg_current_word": "bg1", "bg_visual_blue": "bg2", "fg0": "fg1", "fg1": "fg1", "grey0": "bg4", "grey1": "grey", "grey2": "fg4", "red": "red", "orange": "second", "yellow": "main",
+        "green": "green", "aqua": "aqua", "blue": "blue", "purple": "purple", "bg_red": "red", "bg_green": "green", "bg_yellow": "main"}
+
+
+def greys(hue, sat):
+    """Fourteen tones from almost black to almost white, with a breath of one colour."""
+    steps = (0.045, 0.065, 0.095, 0.120, 0.165, 0.235, 0.330, 0.450, 0.560, 0.660, 0.725, 0.800, 0.885, 0.955)
+    tone = lambda l: "".join(f"{round(255 * v):02x}" for v in colorsys.hls_to_rgb(hue / 360, l, sat * (1 if l < 0.6 else 1.3)))
+    return dict(zip(list(GRUV)[:14], map(tone, steps)))
+
+
+LOOKS = {
+    "gruvbox": GRUV,
+    "violet": greys(236, 0.20) | {"main": "b794f6", "main_": "9270d8", "second": "7fdbd4", "second_": "4fb0ac", "red": "ff7a93", "red_": "dd5470", "green": "9ee6a8", "green_": "6cc27c",
+                                  "blue": "8fb8ff", "blue_": "5f8ae0", "purple": "e6a3f0", "purple_": "bd78d0", "aqua": "86dcc0", "aqua_": "58b096"},
+    "red": greys(228, 0.10) | {"main": "ff5c77", "main_": "d63d58", "second": "f2b8c0", "second_": "c98590", "red": "ff8f6b", "red_": "e0683f", "green": "a9d6a5", "green_": "7bb077",
+                               "blue": "9db4d8", "blue_": "6d88b4", "purple": "d8a0c8", "purple_": "ad739e", "aqua": "9fcfc8", "aqua_": "6fa69f"},
+    "blue": greys(214, 0.24) | {"main": "5cb3ff", "main_": "3a8ad8", "second": "8be9e0", "second_": "55b8b4", "red": "ff7f8c", "red_": "dc5866", "green": "9be3b4", "green_": "68bb88",
+                                "blue": "a3c4ff", "blue_": "6d94e6", "purple": "c4a7ff", "purple_": "9878e0", "aqua": "7fd8c8", "aqua_": "4faa9c"},
+}
+
+
+def files():
+    yield from (C / f for f in ("kitty/kitty.conf", "btop/themes/gruvbox_dark_v2.theme", "fish/conf.d/fancy.fish", "yazi/flavors/gruvbox-dark.yazi/flavor.toml", "yazi/flavors/gruvbox-dark.yazi/tmtheme.xml",
+                                "tmux/pictures.py", "tmux/pick.py", "tmux/cheat.py", "tmux/greet.py", "tmux/gruvbox/src/palette_gruvbox_dark.sh"))
+    for where, what in (("tmux", "*.conf"), ("tmux", "*.sh"), ("tmux/themes", "*.conf"), ("tmux/menus", "*.conf"), ("nvim", "**/*.lua")):
+        yield from sorted((C / where).glob(what))
+
+
+def paint(text, a, b):
+    """Every colour of palette a becomes the one of palette b: #fabd2f, (250, 189, 47) and 250;189;47."""
+    to = {v: LOOKS[b][k] for k, v in LOOKS[a].items()}
+    three = lambda h, by: by.join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))
+    text = re.sub(r"#([0-9a-fA-F]{6})\b", lambda m: "#" + to.get(m[1].lower(), m[1]), text)
+    for by, pattern in ((", ", r"(?<=\()\d+, \d+, \d+(?=\))"), (";", r"(?<=8;2;)\d+;\d+;\d+(?!\d)")):
+        tones = {three(k, by): three(v, by) for k, v in to.items()}
+        text = re.sub(pattern, lambda m: tones.get(m[0], m[0]), text)
+    return text
+
+
+def write(f, text):
+    if not f.exists() or f.read_text() != text:
+        new = f.with_name(f.name + ".new~")
+        new.write_text(text)
+        new.chmod(f.stat().st_mode if f.exists() else 0o644)
+        os.replace(new, f)
+
+
+def main():
+    want = (sys.argv[1:] or [""])[0]
+    now = NAME.read_text().strip() if NAME.exists() else "gruvbox"
+    if want not in LOOKS:
+        return print(f"The colours are {now}.\n\n{__doc__}")
+    simple, p = want != "gruvbox", LOOKS[want]
+    for f in files():
+        write(f, paint(f.read_text(), now, want))
+    write(C / "starship.toml", paint((C / f"starship/{'lines' if simple else 'rainbow'}.toml").read_text(), "gruvbox", want))
+    colours = "".join(f'  {k} = {{ "#{p[v]}", "{"NONE" if v.startswith("bg") else "250"}" }},\n' for k, v in NVIM.items()) if simple else ""
+    write(C / "nvim/lua/custom/look.lua", f"-- Written by bin/terminal-look: the colours for gruvbox-material (empty = its own)\nreturn {{\n{colours}}}\n")
+    fish = C / "fish/conf.d/fancy.fish"
+    write(fish, re.sub(r"BAT_THEME \S+", "BAT_THEME " + ("base16" if simple else "gruvbox-dark"), fish.read_text()))
+    btop = C / "btop/themes/gruvbox_dark_v2.theme"      # the letters to press: the second accent instead of red
+    write(btop, re.sub(r'(hi_fg\]=")#\w+', rf'\g<1>#{p["second" if simple else "red_"]}', btop.read_text()))
+    # the bar: the one you had comes back later
+    bar, kept = C / "tmux/theme.conf", C / "tmux/theme-before.txt"
+    have = (re.search(r"@theme (\w+)", bar.read_text()) or [0, "slanted"])[1]
+    if simple and have != "lines":
+        kept.write_text(have + "\n")
+    choose = "lines" if simple else (kept.read_text().strip() if kept.exists() else "slanted") if have == "lines" else have
+    write(bar, re.sub(r"(@theme |themes/)\w+", rf"\g<1>{choose}", bar.read_text()))
+    write(NAME, want + "\n")
+    if "--quiet" not in sys.argv:                      # what is open now takes the colours too
+        mine = pathlib.Path.home() / ".config/btop"    # where btop has a copy of its own
+        if (mine / "themes").is_dir() and not mine.is_symlink():
+            write(mine / "themes" / btop.name, btop.read_text())
+        subprocess.run(["tmux", "source-file", str(C / "tmux/tmux.conf")], capture_output=True)
+        subprocess.run(["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"])
+        for f in pathlib.Path(f"/run/user/{os.getuid()}/lake/cards").glob("*"):          # the cards that are on the screen: fish looks again when it hears WINCH
+            try:
+                shell = json.loads(f.read_text())["shell"]
+                if pathlib.Path(f"/proc/{shell}/comm").read_text().strip() == "fish":
+                    os.kill(shell, signal.SIGWINCH)
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+
+
+if __name__ == "__main__":
+    main()

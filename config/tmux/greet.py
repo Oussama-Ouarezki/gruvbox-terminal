@@ -313,6 +313,57 @@ def facts():
     return lines, at, told
 
 
+def simple():
+    """Is one of the simple looks on (bin/terminal-look violet | red | blue)? Then the card is a sign that floats (mark.py), or stands still where no picture is possible. `lake` shows a moving place."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "look.txt")) as f:
+            return f.read().strip() != "gruvbox"
+    except OSError:
+        return False
+
+
+def quiet(args):
+    return simple() and not (args or any(v is not None for v in lake.wanted()))
+
+
+SIGN = r"""
+     /# | #\
+   /#'  |  '#\
+ /#'    |    '#\
+ #<     |     >#
+  \#.   |   .#/
+    \#. | .#/
+      \#|#/
+       >#<
+      /#|#\
+    /#' | '#\
+  /#'   |   '#\
+ #<     |     >#
+  \#.   |   .#/
+    \#. | .#/
+      \#|#/
+""".strip("\n").split("\n")
+
+
+def sign(h=15, w=20):
+    """The mark in plain ASCII signs. Its colour goes from the first accent to the second."""
+    a, b, out = (250, 189, 47), (254, 128, 25), []
+    rows = [""] * max(0, (h - len(SIGN)) // 2) + SIGN[:h]
+    for r, row in enumerate(rows + [""] * (h - len(rows))):
+        tone = "\033[1;38;2;%d;%d;%dm" % tuple(int(v) for v in mix(a, b, r / max(1, h - 1)))
+        out.append(tone + (" " * max(0, (w - 17) // 2) + row)[:w].ljust(w) + "\033[0m")
+    return out
+
+
+def framed(lines):
+    """The facts between two thin brackets, and a row of dots instead of the blocks of colour."""
+    body = [x for x in lines[1:] if bare(x).strip()]
+    wide = max(len(bare(x)) for x in body) + 4
+    thin = "\033[38;2;80;73;69m"
+    name = "\033[1m\033[38;2;254;128;25m" + bare(lines[0])
+    return [" " + name, f"{thin}╭{'─' * wide}╮\033[0m", *("  " + x for x in body), f"{thin}╰{'─' * wide}╯\033[0m", "  " + " ".join(f"\033[3{n}m●" for n in range(1, 7)) + "\033[0m"]
+
+
 def ask(args):
     """`lake room storm 22`: every card goes there, for ten minutes. `lake auto` = back to normal."""
     weather = next((a for a in args if a in lake.WEATHER), None)
@@ -331,9 +382,11 @@ def moving(where):
         and os.path.basename(where[0]) != "float" and importlib.util.find_spec("numpy") is not None
 
 
-def form(cols, rows, need, lines, whole):
+def form(cols, rows, need, lines, whole, still=False):
     """The biggest picture that fits, never squeezed or cut: beside the text or above it. Its width, its height, and is it above.
     whole = the moving one, which may be smaller; the still one always has all its lines."""
+    if still:                                              # the sign has one size
+        return (20, 15, False) if cols >= need + 20 + GAP and rows >= 18 else (0, 0, False)
     size = lambda width, height: (w := min(60, width, 4 * height if whole else 60), round(w / 4) if whole else H)
     beside, above = size(cols - need - GAP, rows - 3), size(cols, rows - lines - 3)
     if not whole:
@@ -355,6 +408,15 @@ def short(line, cols):
     return out + "\u2026"
 
 
+def floats(socket, pane):
+    """Is the card in this terminal the sign? Then there is no moving place that could change."""
+    try:
+        with open(card_file(socket, pane)) as f:
+            return bool(json.load(f).get("still"))
+    except (OSError, ValueError):
+        return False
+
+
 def card_file(socket, pane):
     return f"{lake.CARDS}/{re.sub(r'[^A-Za-z0-9]', '_', socket)}.{pane[1:]}"
 
@@ -368,7 +430,7 @@ def around(where, pane, cols, rows, picture):
         with open(card_file(where[0], pane)) as f:
             old = json.load(f)
         beside = 0 if old["form"][2] or not old["w"] else old["w"] + GAP
-        if form(cols, rows, old["need"], old["lines"], picture) == tuple(old["form"]) and (cols == old["cols"] or min(cols, old["cols"]) >= beside + old["need"] - 5):
+        if bool(old.get("still")) == quiet([]) and form(cols, rows, old["need"], old["lines"], picture, old.get("still")) == tuple(old["form"]) and (cols == old["cols"] or min(cols, old["cols"]) >= beside + old["need"] - 5):
             sys.exit(1)
         history, y = map(int, ask("display-message", "-p", "-t", pane, "#{history_size} #{cursor_y}").split())
         if history + y < 1 or history > 5000:              # too much to write again
@@ -400,7 +462,7 @@ def main():
         out = subprocess.run(["tmux", "display-message", "-p", "-t", pane, "#{socket_path}\t#{client_termname}\t#{allow-passthrough}\t#{client_cell_width}\t#{client_cell_height}\t#{pane_pid}"], capture_output=True, text=True).stdout
         where = out.rstrip("\n").split("\t") if out.count("\t") == 5 else None
     picture = moving(where)
-    if args and picture and chr(0x10EEEE) in subprocess.run(["tmux", "capture-pane", "-p", "-t", pane], capture_output=True, text=True).stdout:
+    if args and picture and not floats(where[0], pane) and chr(0x10EEEE) in subprocess.run(["tmux", "capture-pane", "-p", "-t", pane], capture_output=True, text=True).stdout:
         return keeper()                                    # the lake in front of you changes, no need for a second one
     cols, rows = os.get_terminal_size() if sys.stdout.isatty() else (0, 0)
     before = after = ""
@@ -409,9 +471,12 @@ def main():
     elif clear:
         before = "\033[H\033[2J" + forget
     lines, at, told = facts()
+    still = quiet(args)
+    if still:
+        lines, at = framed(lines), {k: c + 2 for k, c in at.items()}
     need = max(len(bare(x)) for x in lines) + 5            # room for a longer uptime
     count = len(lines)
-    w, h, stacked = shape = form(cols, rows, need, count, picture)
+    w, h, stacked = shape = form(cols, rows, need, count, picture, still)
     start = w + GAP if w and not stacked else 0
     at = {k: c for k, c in at.items() if start + c + len(told[k]) <= cols}               # a line that is cut has no running clock
     if cols:
@@ -427,6 +492,8 @@ def main():
         if picture:                                        # places for kitty: which picture, and which line of it
             tone = lake.image_id(w, h)
             left = [f"\033[38;2;{tone >> 16};{tone >> 8 & 255};{tone & 255}m" + chr(0x10EEEE) + chr(ROW[y]) + chr(ROW[0]) + chr(0x10EEEE) * (w - 1) for y in range(h)]
+        elif still:
+            left = [" " + x for x in sign(h, w - 1)]
         else:
             now = int(time.time())
             hour = lake.hour_now() if hour is None else hour
@@ -439,7 +506,7 @@ def main():
     sys.stdout.flush()
     if not where:
         return
-    card = {"pane": pane, "socket": where[0], "tty": os.ttyname(1), "shell": int(where[5]), "w": w, "h": h, "form": shape, "need": need, "lines": count, "cols": cols, "size": len(lines), "title": bare(lines[-count]) if not w else "", "width": min(cols, start + need - 5), "picture": picture,
+    card = {"pane": pane, "socket": where[0], "tty": os.ttyname(1), "shell": int(where[5]), "w": w, "h": h, "form": shape, "need": need, "lines": count, "cols": cols, "size": len(lines), "title": bare(lines[-count]) if not w else "" if picture else bare(lines[0]).rstrip(), "width": min(cols, start + need - 5), "picture": picture, "still": still, "tones": [(250, 189, 47), (254, 128, 25)],
             "cell": [int(where[3] or 10), int(where[4] or 22)], "columns": {k: start + c for k, c in at.items()}, "told": told}
     os.makedirs(lake.CARDS, exist_ok=True)
     name = card_file(where[0], pane)

@@ -7,7 +7,7 @@ import json, os, re, subprocess, sys, time
 sys.dont_write_bytecode = True                         # this folder is a git repository
 import lake
 
-NAMES = {"lake": "Lake", "mountain": "Snowy mountain", "room": "Developer's room", "boat": "Fishing boat"}
+NAMES = {"lake": "Lake", "mountain": "Snowy mountain", "room": "Developer's room", "boat": "Fishing boat", "sea": "Blue sea"}
 STEPS = (30, 60, 120, 180, 300, 600, 900, 1800, 3600, 0)                          # seconds; 0 = it never changes
 ME = "python3 ~/.config/tmux/pictures.py"
 
@@ -79,6 +79,15 @@ def change(what, more):
         save(picks, new, here if here in picks else after(here), now)
 
 
+def theme():
+    """The look of the terminal: bin/terminal-look."""
+    try:
+        with open(os.path.expanduser("~/.config/tmux/look.txt")) as f:
+            return f.read().strip()
+    except OSError:
+        return "gruvbox"
+
+
 def menu(client, line="0"):
     picks, turn, _, _ = lake.chosen()
     items, go = [], lambda what, n: f"run-shell \"{ME} {what} ; {ME} menu '{client}' {n}\""
@@ -88,7 +97,11 @@ def menu(client, line="0"):
     items += ["", f"-#[fg=#fabd2f]Each stays {words(turn)}" if len(picks) > 1 else "-#[fg=#fabd2f]Always this one", "", ""]
     items += ["Longer", "+", go("longer", n + 1), "Shorter", "-", go("shorter", n + 2),
               "Type a time ...", "t", f"command-prompt -p \"How long does each one stay? For example 45s or 2m or 1h or never:\" {{ run-shell \"{ME} time '%%' ; {ME} menu '{client}' {n + 3}\" }}",
-              "", "Next picture now", "n", go("next", n + 5), "", "Back", "BSpace", "source-file ~/.config/tmux/menus/main.conf"]
+              "", "Next picture now", "n", go("next", n + 5), "", "-#[fg=#fabd2f]Look", "", ""]
+    look = theme()
+    for k, (name, words_) in enumerate((("violet", "Violet, simple lines"), ("red", "Red, simple lines"), ("blue", "Blue, simple lines"), ("gruvbox", "Gruvbox"))):
+        items += [f"{'✓' if look == name else ' '} {words_}", "vrbg"[k], f"run-shell -b '~/.local/bin/terminal-look {name}'"]
+    items += ["", "Back", "BSpace", "source-file ~/.config/tmux/menus/main.conf"]
     subprocess.run(["tmux", "display-menu", "-c", client, "-x", "C", "-y", "C", "-C", line, "-T", "#[align=centre,fg=#fabd2f,bold] pictures ", *items])
 
 

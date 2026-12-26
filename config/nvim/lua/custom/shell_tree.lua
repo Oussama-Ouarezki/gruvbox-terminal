@@ -9,9 +9,10 @@ for _, p in ipairs { "plenary.nvim", "nui.nvim", "nvim-web-devicons", "gruvbox-m
 end
 vim.g.gruvbox_material_background = "soft"
 vim.g.gruvbox_material_transparent_background = 1
+vim.g.gruvbox_material_colors_override = vim.tbl_extend("force", vim.empty_dict(), require "custom.look")
 vim.cmd.colorscheme "gruvbox-material"
-vim.o.statusline = "%#Title#  .%#Normal# go here   %#Title#Enter%#Normal# open   %#Title#Backspace%#Normal# up   "
-  .. "%#Title#/%#Normal# find   %#Title#D%#Normal# find folder   %#Title#H%#Normal# hidden   %#Title#Esc%#Normal# cancel"
+vim.o.statusline = " %#Title#.%#Normal# go  %#Title#Enter%#Normal# open  %#Title#A%#Normal# new folder  %#Title#Bksp%#Normal# up  "
+  .. "%#Title#/%#Normal# find  %#Title#D%#Normal# folders  %<%#Title#H%#Normal# hidden  %#Title#Esc%#Normal# close"
 
 local function finish(kind, path)
   vim.fn.writefile({ kind, path }, vim.env.FANCY_PICK)
@@ -59,6 +60,7 @@ require("neo-tree").setup {
         ["q"] = quit, ["<esc>"] = quit, ["\\"] = quit,
         -- keep the match selected after Enter, so `.` goes to it
         ["/"] = { "fuzzy_finder", config = { keep_filter_on_submit = true } },
+        ["A"] = { "add_directory", config = { insert_as = "sibling", show_path = "relative" } }, -- new folder: in the open folder under the cursor, otherwise beside it
         ["D"] = { "fuzzy_finder_directory", config = { keep_filter_on_submit = true } },
       },
     },

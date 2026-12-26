@@ -52,6 +52,12 @@ HUT = ["      ______||_ ",
 HUT_TONES = ["      rrrrrrgg  ", "     rrrrrrrrrrr", "    rrrrrrrrrrrrr", "     w yy  d yy w", "     wwwwwdddwwww"]
 
 
+def rounded(pen, box, r):
+    """A box with round corners. Newer versions of Pillow stop with an error when the corners are larger than the box."""
+    r = max(0, min(r, (box[2] - box[0]) / 2 - 1.01, (box[3] - box[1]) / 2 - 1.01))
+    pen.rounded_rectangle(box, r, fill=255)
+
+
 def cloth(h, w, power, seed, stretch=1.0):
     """Soft noise that fits together at its edges, about 0 to 1."""
     r = np.random.default_rng(seed)

@@ -14,14 +14,15 @@ Ctrl+Shift+Q | Close this terminal for good, nothing keeps running
 ^b : | Type a tmux command
 exit | Close this split or tab
 clear | Empty the terminal, the picture stays on top (Ctrl+l too). Without the picture: command clear
-lake room | Change the picture: lake, mountain (sheep, guests), room (somebody codes) or boat (somebody fishes). For ten minutes, or until lake auto
+lake room | Change the picture: lake, sea, mountain (sheep, guests), room (somebody codes) or boat (somebody fishes). For ten minutes, or until lake auto
 ^b A | Pictures: choose which ones take turns, and how long each one stays (lake menu does the same)
 lake storm | Change the lake: clear clouds wind rain storm rainbow snow fog aurora stars fireflies, and an hour (lake snow 22). lake auto = back
+terminal-look red | Another look: red, violet or blue (simple, thin lines, a floating sign instead of the picture). terminal-look gruvbox = back. Also in Ctrl+b A
 
 ## Tabs
 Ctrl+1 ... 9 | Go to tab by number
 Ctrl+t | New tab (also ^b t)
-Ctrl+Shift+W | Close tab (also ^b w)
+Ctrl+Shift+W | Close tab and go to the one on its left (also ^b w)
 ^b c | Close this split or tab
 ^b o | Close all other tabs
 Ctrl+Tab | Next tab (+Shift: previous)
@@ -53,10 +54,27 @@ Ctrl+h j k l | Move (also in Neovim)
 ^b f | Recent projects, same tab
 ^b F | New folder, and go into it. ideas/2027 makes both, ~/work or /tmp/x makes it somewhere else
 ^b g | Git (lazygit)
+^b i | What Claude changed in this folder (also Space g c in Neovim)
+^b I | The same beside this terminal, live: watch the code while Claude works. Again: goes back to it. Ctrl+h: back to Claude
 Ctrl+\ | Floating terminal on / off
 Ctrl+d | End the floating terminal
 ^b m | System monitor
 ^b P | Search and stop programs
+
+## What Claude changed (^b i)
+> Green was added, red was removed. The strong colour marks the words that are different. It only reads: you can't break anything here.
+j / k | Next or previous file
+n / N | Next or previous change, also in the next file
+s | Before and after, side by side
+e | Claude explains this change in simple words (uses a little of your Claude limit). Live: first only the newest edit, e again the whole file. Tab goes into the text
+w | Why: what Claude said it was doing at that moment, from its own notes (free). Live it is on by itself
+m | I have seen this file: next time you only see what is new since then
+a | The whole file, or only the changes
+f | Live: jumps to what Claude is writing now. The orange bar marks the newest lines. When you move or read an explanation, it waits for you; f goes on
+b | Look further back. It starts at your last message to Claude in this project (two Claudes at work here: at the earlier one), then 24 hours, 7 days, your last commit
+p | Another project
+o | Open the file here to edit it
+Esc | Close
 
 ## System monitor (^b m)
 > Check the highlighted line before t or K.
@@ -108,7 +126,8 @@ Backspace | Up one folder
 / | Fuzzy find
 H | Show hidden files
 Space | Select
-a / r / d | New / rename / to trash
+A | New folder
+a / r / d | New file / rename / to trash
 y / x / p | Copy / cut / paste
 ~ | All its keys
 Esc | Clear selection, then quit
@@ -122,6 +141,7 @@ Enter | Open folder, or edit file
 Backspace | Up one folder
 / | Fuzzy find files
 D | Fuzzy find folders
+A | New folder, then . goes into it (two at once: a/b)
 H | Show hidden files
 Esc | Cancel
 ^b e | Same tree, from anywhere

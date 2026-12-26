@@ -1,3 +1,4 @@
+# The prompt of the Gruvbox look. bin/terminal-look copies it to starship.toml, so change it here.
 # Starship's Gruvbox Rainbow preset (https://starship.rs/presets/gruvbox-rainbow), without the clock
 "$schema" = 'https://starship.rs/config-schema.json'
 

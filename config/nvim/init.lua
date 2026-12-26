@@ -313,6 +313,17 @@ vim.keymap.set("n", "<C-k>", "<C-w><C-k>", { desc = "Move focus to the upper win
 require "custom.tmux_nav" -- same keys also cross into tmux panes
 require "custom.esc_close" -- Esc closes helper windows
 require "custom.splits" -- Space | - S split the window
+vim.keymap.set("n", "<leader>gc", function() -- what Claude changed (custom/changes.lua), in its own window; o there opens the file here
+  local me, dir = "~/.config/nvim/lua/custom/changes.lua", vim.fn.expand "%:p:h"
+  if vim.fn.isdirectory(dir) == 0 then dir = vim.fn.getcwd() end
+  if vim.env.TMUX then
+    vim.system { "tmux", "display-popup", "-E", "-w", "95%", "-h", "94%", "-d", dir, "-e", "CHANGES_NVIM=" .. vim.v.servername, "-T", " what Claude changed - Esc closes ", "nvim -n -i NONE -u " .. me }
+  else
+    vim.cmd.tabnew()
+    vim.fn.jobstart("nvim -n -i NONE -u " .. me, { term = true, cwd = dir, env = { CHANGES_NVIM = vim.v.servername }, on_exit = function() vim.cmd "silent! bdelete!" end })
+    vim.cmd.startinsert()
+  end
+end, { desc = "What Claude changed" })
 
 vim.keymap.set("n", "<C-w>O", function()
   local current_buf = vim.api.nvim_get_current_buf()

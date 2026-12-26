@@ -90,7 +90,7 @@ function lake --description "The welcome card, with the weather you want"
     python3 ~/.config/tmux/greet.py $argv
     set -g __fancy_card 1
 end
-complete -c lake -f -a "lake mountain room boat clear clouds wind rain storm rainbow snow fog aurora stars fireflies auto menu"
+complete -c lake -f -a "lake sea mountain room boat clear clouds wind rain storm rainbow snow fog aurora stars fireflies auto menu"
 
 # --- Better versions of everyday commands ---
 if command -q eza

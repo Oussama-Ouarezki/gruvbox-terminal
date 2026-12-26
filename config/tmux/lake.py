@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Keeps the welcome cards (greet.py) alive: one program for all terminals.
-It paints a place in ASCII art (the lake: lakeview.py; the snowy mountain and the room: scenes.py; the boat: boat.py) and shows it in every card that is in sight, and it sets the uptime and the clock every minute.
+It paints a place in ASCII art (the lake: lakeside.py, on lakeview.py; the snowy mountain and the room: scenes.py; the boat: boat.py; the sign of the simple looks: mark.py) and shows it in every card that is in sight, and it sets the uptime and the clock every minute.
 The picture belongs to its place in the text (kitty's "unicode placeholders"), so it scrolls along and nothing you type is touched.
 greet.py starts it, and it ends when there are no cards. It rests while no card is in sight and while a command runs in its terminal.
 The weather is invented: nothing is asked on the internet."""
@@ -12,7 +12,7 @@ BLEND = 10.0                                         # seconds in which one weat
 AHEAD = 4                                            # pictures that are ready before their time
 TURN = 180                                           # seconds until the next place, if you chose nothing else (Ctrl+b A: pictures.py)
 FADE = 1.6                                           # seconds in which one place becomes the next
-SCENES = ("lake", "mountain", "room", "boat")
+SCENES = ("lake", "mountain", "room", "boat", "sea")
 RUN = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/lake-{os.getuid()}", "lake")
 CARDS, WANT, LOCK = RUN + "/cards", RUN + "/want", RUN + "/lock"
 PICS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pictures.json")
@@ -126,6 +126,7 @@ class Keeper:
         self.stamp = self.ask = None
         self.renewed = False
         self.numbers = self.hour = None
+        self.marks = {}
         self.places, self.place, self.old_place, self.turned, self.count, self.last = {}, "lake", None, 0, 0, {}
 
     def read_cards(self):
@@ -215,16 +216,21 @@ class Keeper:
 
     def build(self):
         """The other places are made beside the painting, in small steps, so that no picture waits for them."""
-        import boat, scenes
-        make = {"mountain": scenes.Mountain, "room": scenes.Room, "boat": boat.Boat}
-        while make:
-            now = wanted()[2] or scene_at(time.time())          # the one you want to see first
-            name = now if now in make else next(iter(make))
+        import boat, scenes, sea
+        make = {"mountain": scenes.Mountain, "room": scenes.Room, "boat": boat.Boat, "sea": sea.Sea}
+        def ready(name):
             place = make.pop(name)()
-            for _ in place.poses() if hasattr(place, "poses") else ():
+            for n, _ in enumerate(place.poses() if hasattr(place, "poses") else ()):
+                if n == getattr(place, "soon", -1):              # enough to begin with, the rest follows while you see it
+                    self.places[name] = place
+                if wanted()[2] in make:                          # you ask for another one: that one first
+                    ready(wanted()[2])
                 time.sleep(0.05)
             self.places[name] = place
             time.sleep(0.05)
+        while make:
+            now = wanted()[2] or scene_at(time.time())          # the one you want to see first
+            ready(now if now in make else next(iter(make)))
 
     def picture(self, t):
         """The place whose turn it is. While one becomes the next, they are painted in turns: both keep moving, in the time of one."""
@@ -251,23 +257,63 @@ class Keeper:
 
     def paint(self, t, cards):
         """Draws the picture of the moment t. What comes back is still to be written: (terminal, shell, text)."""
+        self.files = (self.files + 1) % 12                 # some wait for their moment, and kitty may still be reading the last ones
+        signs, moving = [c for c in cards if c.get("still")], [c for c in cards if not c.get("still")]
+        return (self.sign(t, signs) if signs else []) + (self.land(t, moving) if moving else [])
+
+    def sign(self, t, cards):
+        """The sign of the simple looks, that floats."""
+        import mark
+        ready, out = {}, []
+        for c in cards:
+            if not at_prompt(c["shell"]):
+                continue
+            w, h = c["w"], c["h"]
+            key = w * c["cell"][0], h * c["cell"][1], tuple(map(tuple, c["tones"]))
+            if (w, h) not in ready:
+                if key not in self.marks:
+                    self.marks[key] = mark.Mark(*key)
+                path = f"{RUN}/{w}x{h}.{self.files}"
+                with open(path, "wb") as f:
+                    f.write(self.marks[key].frame(t).data)
+                ready[w, h] = f"i={image_id(w, h)},f=32,s={key[0]},v={key[1]},t=f,q=2", path.encode()
+            out += self.send(t, c, (w, h), *ready[w, h])
+        return out
+
+    def send(self, t, c, size, what, path):
+        """The picture for one card."""
+        w, h = size
+        new = {(who, size) for who, _ in c["windows"]}
+        if all(t - self.sent.get(k, -99) < 60 for k in new):
+            return [(c["tty"], c["shell"], graphics("a=f,r=1,X=1," + what, path))]
+        self.sent.update({k: t for k in new})              # this window doesn't have the picture yet
+        return [(c["tty"], c["shell"], graphics("a=t," + what, path) + graphics(f"a=p,U=1,i={image_id(w, h)},c={w},r={h},q=2"))]
+
+    def land(self, t, cards):
         import lakeview
         np = lakeview.np
         if self.view is None:
-            self.view, self.masks = lakeview.Lake(), {}
+            try:
+                import lakeside
+                self.view = lakeside.Lakeside()
+            except Exception:                              # then the plain one
+                traceback.print_exc()
+                self.view = lakeview.Lake()
+            self.masks = {}
             self.places["lake"] = self.view
             threading.Thread(target=self.build, daemon=True).start()
         try:
             img = self.picture(t)
         except Exception:                                  # a mistake in one place must not stop the others
-            if self.place == "lake" and not self.old_place:
+            if type(self.view) is lakeview.Lake and self.place == "lake" and not self.old_place:
                 raise
             traceback.print_exc()
             for name in {self.place, self.old_place} - {"lake", None}:
                 self.places.pop(name, None)
+            if "lake" in (self.place, self.old_place):
+                self.view = self.places["lake"] = lakeview.Lake()
             self.place, self.old_place, self.last = "lake", None, {}
             img = self.view.frame(t, *self.weather(t))
-        self.files = (self.files + 1) % 12                 # some wait for their moment, and kitty may still be reading the last ones
         ready, out = {}, []
         for c in cards:
             if not at_prompt(c["shell"]):
@@ -287,13 +333,7 @@ class Keeper:
                     self.masks[wide][..., :3] = img[:, left:left + wide]
                     f.write(self.masks[wide].data)
                 ready[size] = f"i={image_id(w, h)},f=32,s={wide},v={lakeview.H},t=f,q=2", path.encode()
-            what, path = ready[size]
-            new = {(who, size) for who, _ in c["windows"]}
-            if all(t - self.sent.get(k, -99) < 60 for k in new):
-                out.append((c["tty"], c["shell"], graphics("a=f,r=1,X=1," + what, path)))
-            else:                                          # this window doesn't have the picture yet
-                out.append((c["tty"], c["shell"], graphics("a=t," + what, path) + graphics(f"a=p,U=1,i={image_id(w, h)},c={w},r={h},q=2")))
-                self.sent.update({k: t for k in new})
+            out += self.send(t, c, size, *ready[size])
         return out
 
     def watch(self, me):

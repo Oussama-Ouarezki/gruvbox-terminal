@@ -1,0 +1,55 @@
+# The prompt of the simple looks (violet, red, blue). bin/terminal-look copies it to starship.toml in their colours, so change it here.
+"$schema" = 'https://starship.rs/config-schema.json'
+add_newline = true
+format = """
+$directory$git_branch$git_status$python$nodejs$rust$golang$conda$docker_context$cmd_duration$line_break$character"""
+
+[directory]
+format = "[$path]($style) "
+style = "bold #fabd2f"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+format = "[$branch]($style) "
+style = "#fe8019"
+
+[git_status]
+format = "([$all_status$ahead_behind]($style) )"
+style = "#a89984"
+
+[python]
+format = "[py( $version)( $virtualenv)]($style) "
+style = "#928374"
+
+[nodejs]
+format = "[node( $version)]($style) "
+style = "#928374"
+
+[rust]
+format = "[rust( $version)]($style) "
+style = "#928374"
+
+[golang]
+format = "[go( $version)]($style) "
+style = "#928374"
+
+[conda]
+format = "[$environment]($style) "
+style = "#928374"
+
+[docker_context]
+format = "[$context]($style) "
+style = "#928374"
+
+[cmd_duration]
+format = "[$duration]($style) "
+style = "#928374"
+
+[character]
+success_symbol = '[❯](bold #fabd2f)'
+error_symbol = '[❯](bold #fb4934)'
+vimcmd_symbol = '[❮](bold #fe8019)'
+vimcmd_replace_one_symbol = '[❮](bold #d3869b)'
+vimcmd_replace_symbol = '[❮](bold #d3869b)'
+vimcmd_visual_symbol = '[❮](bold #83a598)'

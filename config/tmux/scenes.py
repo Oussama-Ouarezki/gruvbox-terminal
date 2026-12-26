@@ -6,7 +6,8 @@ import math, random, re, zlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from lakeview import COLS, CREAM, F, GH, GW, H, INK, N, PAD, SEA, SKY, SP, W, Lake, bytes_, cloth, flat, rgb, soft
+import tabby
+from lakeview import COLS, CREAM, F, GH, GW, H, INK, N, PAD, SEA, SKY, SP, W, Lake, bytes_, cloth, flat, rgb, rounded, soft
 
 SMOOTH = lambda q: q * q * (3 - 2 * q)
 TURN = str.maketrans("/\\()<>[]{}`'", "\\/)(><][}{'`")
@@ -460,7 +461,9 @@ WX, WY, WW, WH = 34, 30, 266, 184                    # the window
 VX, VY = 232, 54                                      # the part of the lake you see in it
 SX, SY = 360, 104                                    # the screen
 DESK = 287
-SIPS, LOOKS = 20, 5                                  # poses between keys and mouth, and between screen and window
+TOP, EDGE = 26, 7                                    # how deep the desk is, and its front edge
+SIPS, LOOKS = 40, 5                                  # poses between keys and mouth, and between screen and window
+MUG = DESK - 78 - 4                                   # where the mug stands
 RX, RY = 296, 78                                     # from here to the right and down somebody sits
 
 
@@ -483,6 +486,7 @@ class Room:
         self.typed, self.last, self.kept, self.count = 0.0, None, {}, 0
         self.glow = self.lit = self.near = None
         self.starts = np.cumsum([0] + [len(x) + 3 for x in CODE])          # when each line begins, in typed signs
+        self.cat = tabby.Cat(self, 126 - 90, DESK + 18 - 220)
         self.room()
 
     # ------------------------------------------------------------ what stands still
@@ -548,50 +552,194 @@ class Room:
                     self.fill(x, y, x + wide * GW, y + GH, rgb("9d3b30") * 0.72)
                     self.cells([row if side == 0 else row[::-1].translate(TURN)], x, y, rgb("cc5a48"))
         self.cells(["o" + "=" * 45 + "o"], WX - 32, WY - 25, rgb("d5a35c"))
-        # desk
-        self.fill(0, DESK, W, DESK + 14, wood * 1.32)
-        self.cells(["".join(random.Random(i).choice("___-_=_") for i in range(COLS - 1))], 0, DESK, wood * 1.9)
-        self.fill(0, DESK + 14, W, H, wood * 0.52)
-        for i in range(6):
-            self.cells(["".join(random.Random(i * 99 + j).choice("    -   ~  ") for j in range(COLS - 1))], 0, DESK + 16 + i * GH, wood * 0.75)
-        for x in (24, 172):                                  # drawers
-            self.fill(x, DESK + 24, x + 126, H - 8, wood * 0.66)
-            self.cells(["." + "-" * 16 + ".", "|" + " " * 16 + "|", "|" + "(==)".center(16) + "|", "|" + " " * 16 + "|", "'" + "-" * 16 + "'"], x, DESK + 22, wood * 1.35)
-        # plant on the sill, books and a cat on the desk
+        self.desk(wood)
+        # plant on the sill
         before = self.base.copy()
         self.shape([(203, 200), (211, 178), (222, 170), (234, 178), (242, 200)], rgb("8ec07c") * 0.34)
         self.cells([" \\\\|/ ", "\\\\\\|//", " \\\\|/ "], 202, 166, rgb("8ec07c"))
         self.shape([(207, 203), (239, 203), (234, 230), (212, 230)], rgb("d65d0e") * 0.62)
         self.cells(["====", "\\__/"], 209, 204, rgb("fe8019"))
         self.plant = np.abs(self.base - before).max(2)[WY:WY + WH, WX:WX + WW, None] > 1
-        self.shape([(181, 296), (180, 274), (187, 258), (193, 266), (212, 266), (219, 258), (229, 276), (246, 267), (264, 268), (277, 281), (279, 296)], rgb("fe8019") * 0.42)
-        for i, (c, w, x) in enumerate((("458588", 13, 28), ("b16286", 12, 32), ("d79921", 11, 30))):
-            y = DESK - (i + 1) * 12
-            self.fill(x, y, x + w * GW, y + 12, rgb(c) * 0.72)
-            self.cells(["[" + "=" * (w - 4) + "|:]"], x, y - 1, rgb(c) * 1.35)
-        # lamp
-        self.shape([(321, DESK - 68), (348, DESK - 68), (360, DESK - 35), (308, DESK - 35)], rgb("fabd2f") * 0.55)
-        self.cells(["  ____  ", " /    \\ ", "/______\\"], 306, DESK - 74, rgb("fabd2f"), None)
-        self.fill(331, DESK - 36, 335, DESK - 4, rgb("a89984") * 0.8)
-        self.cells(["__||__"], 312, DESK - 13, rgb("d5c4a1"))
         # screen
         self.fill(SX - 9, SY - 8, SX + WIDE * GW + 9, SY + TALL * GH + 11, rgb("45403d"))
         self.cells(["." + "-" * (WIDE + 0) + "."], SX - 7, SY - 14, rgb("a89984"))
         self.fill(SX + 108, SY + TALL * GH + 11, SX + 144, DESK - 5, rgb("45403d") * 0.9)
         self.fill(SX + 76, DESK - 6, SX + 176, DESK + 2, rgb("504945"))
         self.fill(SX, SY, SX + WIDE * GW, SY + TALL * GH, rgb("000000"))
+        self.things()
         # where the light of window, lamp and screen falls
         y, x = np.mgrid[0:H, 0:W].astype(F)
         gap = lambda x0, y0, x1, y1: np.hypot(np.maximum(0, np.maximum(x0 - x, x - x1)), np.maximum(0, np.maximum(y0 - y, y - y1)))
         self.by_window = (0.16 + 0.75 * np.exp(-gap(WX, WY, WX + WW, WY + WH) / 170))[..., None].astype(F)
         self.by_lamp = (1.15 * np.exp(-gap(312, DESK - 40, 354, DESK - 4) / 78) + 0.10)[..., None].astype(F)
-        self.by_lamp[DESK - 74:DESK - 35, 304:364] = 1.5
+        self.by_lamp += (F(1.5) - self.by_lamp) * self.shade
         self.by_screen = (0.92 * np.exp(-gap(SX, SY, SX + WIDE * GW, SY + TALL * GH) / 62))[..., None].astype(F)
         self.by_screen[DESK + 14:] *= np.exp(-(y[DESK + 14:] - DESK - 14) / 40)[..., None]
         self.beam = self.base * self.by_screen / 255
         self.bolt = self.base * self.by_window * F(0.9)
         self.view_mask = self.panes()
         self.bulbs = [(12 + i * 26.5, 5 + 9 * math.sin((i % 6) / 6 * math.pi) ** 1.0, rgb(("fb4934", "fabd2f", "8ec07c", "83a598", "d3869b", "fe8019")[i % 6])) for i in range(25)]
+
+    # ------------------------------------------------------------ the desk and what is on it
+    def bit(self, tone, draw, much=1.0, light=None):
+        """A small thing: draw(pen, p, k) paints it, p = points of the room, k = how large one point is. light = (left, right) or (top, bottom, 0): brighter on one side."""
+        big = Image.new("L", (W * 3, (H - 200) * 3))
+        draw(ImageDraw.Draw(big), lambda *q: [(x * 3, (y - 200) * 3) for x, y in q], 3)
+        box = big.getbbox()
+        if not box:
+            return None
+        x0, y0, x1, y1 = box[0] // 3, box[1] // 3, -(-box[2] // 3), -(-box[3] // 3)
+        a = np.asarray(big.crop((x0 * 3, y0 * 3, x1 * 3, y1 * 3)).resize((x1 - x0, y1 - y0), Image.BOX), F)[..., None] / 255 * F(much)
+        if light:
+            tone = tone * (np.linspace(*light[:2], y1 - y0, dtype=F)[:, None, None] if len(light) == 3 else np.linspace(*light, x1 - x0, dtype=F)[None, :, None])
+        part = self.base[y0 + 200:y1 + 200, x0:x1]
+        part[:] = part * (1 - a) + tone * a
+        return a
+
+    def shadow(self, x0, x1, y, tall=4, much=0.55):
+        """What stands on the desk makes it dark below."""
+        yy, xx = np.mgrid[DESK:DESK + TOP, 0:W].astype(F)
+        d = np.hypot(np.maximum(0, np.maximum(x0 - xx, xx - x1)) / 9, (yy - y) / tall)
+        self.base[DESK:DESK + TOP] *= 1 - F(much) * np.exp(-d * d)[..., None]
+
+    def desk(self, wood):
+        r = np.random.default_rng(12)
+        def grain(h, w, seed, long=46):
+            """Wood: long thin lines that run a little up and down."""
+            q = np.random.default_rng(seed)
+            y, x = np.mgrid[0:h, 0:w].astype(F)
+            wave = sum(q.uniform(0.5, 1.6) * np.sin(x / (long * q.uniform(0.6, 2.4)) + q.uniform(0, 6)) for _ in range(4))
+            line = q.random(400)
+            v = (y + wave) * 1.3 + 60
+            n = np.floor(v).astype(int)
+            return ((line[n % 400] * (1 - (v - n)) + line[(n + 1) % 400] * (v - n)) - 0.5).astype(F)[..., None]
+        top = DESK + TOP
+        self.base[DESK:top] = wood * 1.22 * np.linspace(0.86, 1.10, TOP, dtype=F)[:, None, None] * (1 + 0.34 * grain(TOP, W, 1, 60))
+        for y in (DESK + 7, DESK + 16):                      # three boards
+            self.base[y] *= 0.62
+            self.base[y + 1] *= 1.10
+        self.cells(["".join(r.choice(list("   -  _ ~    ")) for _ in range(COLS - 1)) for _ in range(2)], 0, DESK, wood * 1.62)
+        self.base[top:top + EDGE] = wood * 1.5 * np.linspace(1.18, 0.62, EDGE, dtype=F)[:, None, None] * (1 + 0.16 * grain(EDGE, W, 2, 90))
+        self.base[top] = wood * 2.1
+        # below: drawers
+        low = top + EDGE
+        self.base[low:] = wood * 0.44 * (1 + 0.4 * grain(H - low, W, 3, 80))
+        for i, (x, w) in enumerate(((14, 138), (160, 138), (552, 100))):
+            y0, y1 = low + 8, H - 5
+            self.base[y0 - 2:y1 + 2, x - 2:x + w + 2] *= 0.42                                    # the gap around it
+            front = wood * 0.84 * np.linspace(1.10, 0.86, y1 - y0, dtype=F)[:, None, None] * (1 + 0.5 * grain(y1 - y0, w, 20 + i, 34))
+            self.base[y0:y1, x:x + w] = front
+            self.base[y0, x:x + w] = self.base[y0:y1, x] = wood * 1.35
+            self.base[y1 - 1, x:x + w] = self.base[y0:y1, x + w - 1] = wood * 0.36
+            panel = (y0 + 6, y1 - 6, x + 7, x + w - 7)
+            self.base[panel[0], panel[2]:panel[3]] = self.base[panel[0]:panel[1], panel[2]] = wood * 0.40
+            self.base[panel[1], panel[2]:panel[3]] = self.base[panel[0]:panel[1], panel[3]] = wood * 1.15
+            self.cells([".".ljust(w // GW - 5, "-") + ".", "", "'".ljust(w // GW - 5, "-") + "'"], x + 12, y0 + 4, wood * 1.05)
+            m, h = x + w / 2, (y0 + y1) / 2
+            brass = rgb("d79921")
+            self.bit(wood * 0.25, lambda d, p, k: d.arc([*p((m - 15, h - 8))[0], *p((m + 15, h + 11))[0]], 15, 165, fill=255, width=4 * k), 0.8)
+            self.bit(brass, lambda d, p, k: d.arc([*p((m - 15, h - 10))[0], *p((m + 15, h + 9))[0]], 10, 170, fill=255, width=3 * k), 1, (1.25, 0.75))
+            for q in (-14, 14):
+                self.bit(brass * 1.15, lambda d, p, k: d.ellipse([*p((m + q - 3.4, h - 3.4))[0], *p((m + q + 3.4, h + 3.4))[0]], fill=255))
+                self.bit(CREAM, lambda d, p, k: d.ellipse([*p((m + q - 1.8, h - 2.2))[0], *p((m + q - 0.2, h - 0.6))[0]], fill=255), 0.8)
+        # under the edge it is dark
+        self.base[low:low + 16] *= np.linspace(0.42, 1, 16, dtype=F)[:, None, None]
+
+    def things(self):
+        bit, sh = self.bit, self.shadow
+        poly = lambda *q: lambda d, p, k: d.polygon(p(*q), fill=255)
+        ell = lambda x, y, a, b: lambda d, p, k: d.ellipse([*p((x - a, y - b))[0], *p((x + a, y + b))[0]], fill=255)
+        box = lambda x0, y0, x1, y1, r=0: lambda d, p, k: rounded(d, [*p((x0, y0))[0], *p((x1, y1))[0]], r * k)
+        line = lambda *q, w=1.0: lambda d, p, k: d.line(p(*q), fill=255, width=max(1, round(w * k)), joint="curve")
+        # books, not quite straight
+        sh(22, 116, DESK + 16)
+        y = DESK + 17
+        for c, x0, x1, tall, name in (("458588", 18, 118, 14, "SQL"), ("b16286", 25, 112, 12, "LINUX"), ("d79921", 21, 104, 13, "PYTHON")):
+            c = rgb(c)
+            bit(c * 0.78, box(x0, y - tall, x1, y, 2), 1, (1.12, 0.62, 0))                         # the cover
+            bit(rgb("ebdbb2") * 0.82, box(x1 - 9, y - tall + 2.5, x1 + 0.5, y - 2.5), 1, (1.05, 0.7, 0))    # the pages
+            for i in range(3):
+                bit(rgb("7c6f64"), line((x1 - 8, y - tall + 4.5 + i * (tall - 7) / 2.6), (x1, y - tall + 4.5 + i * (tall - 7) / 2.6), w=0.7), 0.7)
+            bit(c * 1.35, line((x0 + 2, y - tall + 1), (x1 - 10, y - tall + 1), w=1), 0.8)
+            for q in (x0 + 8, x0 + 11, x1 - 17, x1 - 14):
+                bit(rgb("fbf1c7") * 0.8, line((q, y - tall + 1), (q, y - 1), w=1), 0.7)
+            self.cells([name], x0 + 19, y - tall / 2 - GH / 2, rgb("fbf1c7") * 0.92)
+            y -= tall
+        # a rubber duck: tell it your problem
+        dx, dy, yellow = 58, y, rgb("fabd2f")
+        bit(rgb("3c2a1a"), ell(dx + 1, dy, 14, 2), 0.5)
+        bit(yellow, poly((dx - 14, dy - 11), (dx - 9, dy - 9), (dx + 2, dy - 9), (dx + 12, dy - 11), (dx + 14, dy - 5), (dx + 9, dy), (dx - 8, dy), (dx - 13, dy - 4)), 1, (1.12, 0.68, 0))
+        bit(yellow * 1.02, ell(dx + 6, dy - 15, 7.6, 7.2), 1, (0.88, 1.12))
+        bit(yellow * 0.66, line((dx - 6, dy - 7), (dx - 2, dy - 3), (dx + 4, dy - 5), w=1.4), 0.9)
+        bit(rgb("fe8019"), poly((dx + 12, dy - 17), (dx + 19, dy - 15), (dx + 12, dy - 12)))
+        bit(rgb("1d2021"), ell(dx + 8.5, dy - 17, 1.5, 1.8))
+        bit(CREAM, ell(dx + 8.1, dy - 17.7, 0.6, 0.6))
+        # the cat lies here
+        sh(150, 258, DESK + 18, 4, 0.6)
+        # a jar with pens
+        jx, jy = 291, DESK + 9
+        sh(jx - 9, jx + 9, jy, 3)
+        for x0, x1, high, c in ((-6, -11, 40, "fb4934"), (-2, -3, 46, "fabd2f"), (3, 6, 42, "83a598"), (6, 13, 36, "b8bb26")):
+            bit(rgb(c), line((jx + x0, jy - 14), (jx + x1, jy - high), w=3.2), 1, (1.1, 0.7))
+            bit(rgb("ebdbb2"), line((jx + x1 + (x0 - x1) * 0.10, jy - high + 3), (jx + x1, jy - high), w=2.2))
+        bit(rgb("689d6a") * 0.95, box(jx - 10, jy - 25, jx + 10, jy, 3), 1, (0.72, 1.2))
+        bit(rgb("8ec07c") * 1.1, box(jx - 10, jy - 25, jx + 10, jy - 22.5, 1))
+        self.cells(["{}"], jx - GW, jy - 19, rgb("fbf1c7"))
+        # the lamp
+        lx, ly = 334, DESK + 8
+        sh(lx - 16, lx + 16, ly, 3, 0.5)
+        brass = rgb("d79921")
+        bit(brass * 0.95, ell(lx, ly - 1, 18, 4.2), 1, (0.75, 1.15))
+        bit(brass * 1.15, ell(lx, ly - 4, 11, 3.2), 1, (0.75, 1.2))
+        bit(brass, box(lx - 2, ly - 48, lx + 2, ly - 4), 1, (0.8, 1.3))
+        for q, a in ((10, 4), (17, 5.5), (24, 4)):
+            bit(brass * 1.1, ell(lx, ly - q, a, 3), 1, (0.75, 1.3))
+        bit(brass * 1.2, ell(lx, DESK - 72, 2.6, 3))
+        top, low = DESK - 69, DESK - 34
+        side = lambda s: [(lx + s * (13 + 15 * q ** 1.5), top + (low - top) * q) for q in (0, .2, .4, .6, .8, 1)]
+        whole = side(-1) + side(1)[::-1]
+        before = self.base.copy()
+        self.base[top - 2:low + 4, lx - 34:lx + 34] = 0
+        bit(np.full(3, 255, F), poly(*whole))
+        bit(np.full(3, 255, F), ell(lx, low, 28, 3))
+        self.shade = self.base[..., :1] / 255 * 0
+        self.shade[top - 2:low + 4, lx - 34:lx + 34] = self.base[top - 2:low + 4, lx - 34:lx + 34, :1] / 255
+        self.base[:] = before
+        bit(rgb("fabd2f") * 0.60, poly(*whole), 1, (0.80, 1.10, 0))
+        for q in (-0.66, -0.33, 0, 0.33, 0.66):                                                   # folds of the cloth
+            bit(rgb("d65d0e"), line(*[(lx + q * (x - lx), y) for x, y in side(1)], w=1), 0.45)
+        bit(rgb("fff0b8") * 0.70, ell(lx, low, 28, 3))                                            # the light inside
+        bit(rgb("d65d0e") * 0.8, line(*side(-1)[:1], *side(1)[:1], w=2))
+        bit(rgb("d65d0e") * 0.7, lambda d, p, k: d.arc([*p((lx - 28, low - 3))[0], *p((lx + 28, low + 3))[0]], 180, 360, fill=255, width=2 * k))
+        bit(brass * 1.2, line((lx + 9, low + 2), (lx + 9, low + 14), w=0.8), 0.9)
+        bit(brass * 1.3, ell(lx + 9, low + 15, 1.7, 2))
+        # an open notebook with a pen
+        nx, ny = 340, DESK + 21
+        sh(nx - 38, nx + 36, ny + 1, 3, 0.5)
+        paper = rgb("ebdbb2")
+        bit(rgb("9d3b30"), poly((nx - 41, ny + 2), (nx - 33, ny - 11), (nx + 33, ny - 11), (nx + 41, ny + 2)))
+        bit(paper * 0.92, poly((nx - 38, ny), (nx - 31, ny - 11), (nx - 1, ny - 10), (nx, ny + 1)), 1, (1.05, 0.86))
+        bit(paper, poly((nx + 38, ny), (nx + 31, ny - 11), (nx + 1, ny - 10), (nx, ny + 1)), 1, (0.84, 1.02))
+        for i in range(4):
+            v = ny - 8.6 + i * 2.5
+            bit(rgb("665c54"), line((nx - 29 - i * 1.6, v), (nx - 8 - 5 * (i % 2), v + 0.5), w=0.8), 0.75)
+        bit(rgb("458588"), line((nx + 6, ny - 3), (nx + 12, ny - 8), (nx + 16, ny - 5), (nx + 21, ny - 9), (nx + 29, ny - 2.5), w=1), 0.9)      # the mountain at the lake
+        bit(rgb("d65d0e"), ell(nx + 27, ny - 8, 1.6, 1.2))
+        bit(rgb("cc241d"), line((nx - 9, ny + 1.5), (nx + 13, ny - 1.5), w=2.2))
+        bit(rgb("ebdbb2"), line((nx + 11, ny - 1.2), (nx + 14, ny - 1.7), w=1.6))
+        # a mat for the tea, and biscuits
+        mx, my = RX + 330, DESK + 14
+        bit(rgb("7c4a2c"), ell(mx, my + 1, 21, 5.6), 1, (0.9, 1.1))
+        bit(rgb("b5764a"), lambda d, p, k: d.arc([*p((mx - 19, my - 4))[0], *p((mx + 19, my + 5.4))[0]], 0, 360, fill=255, width=k), 0.8)
+        px, py = 583, DESK + 15
+        sh(px - 16, px + 16, py + 3, 3, 0.45)
+        bit(rgb("83a598") * 0.75, ell(px, py + 1, 22, 5.4), 1, (0.95, 1.1))
+        bit(rgb("ebdbb2") * 0.9, ell(px, py - 0.6, 20, 4.4))
+        for x, y in ((-8, -3), (7, -3), (-1, -7)):
+            bit(rgb("8a5426"), ell(px + x, py + y + 1.3, 8.6, 4))
+            bit(rgb("d79a4e"), ell(px + x, py + y, 8.6, 3.8), 1, (1.0, 1.12))
+            for i, j in ((-4, -0.6), (0.5, 1.2), (3.6, -1), (-0.8, -1.9)):
+                bit(rgb("3c2415"), ell(px + x + i, py + y + j, 1.2, 0.8))
 
     def panes(self):
         """How much of the view each point lets through: bars, the plant, and a shine on the glass."""
@@ -645,13 +793,14 @@ class Room:
         # left arm, on the keys
         self.limb(layer, tube(25, (130, 172), (104, 206 + ty), (124, 216 - ty)), hood * 0.92, " ::.:", 1, box=(11, 11, 21, 19))
         # right arm: from the keys to the mug and up to the mouth
-        q = SMOOTH(sip)
-        ex, ey = 250 + 8 * q, 206 - 26 * q - ty * (1 - q)
-        hx, hy = 230 + (216 - 230) * q, 216 + (112 - 216) * q + ty * (1 - q)
-        if q > 0.02:
-            self.limb(layer, tube(23, (222, 172), (ex, ey), (hx + 10, hy + 12)), hood * 0.96, " ::.:", 2, box=(28, 6, 38, 20))
-            self.limb(layer, ell(hx + 7, hy + 2, 9, 8), skin, " .", 3, 0.6, (28, 4, 36, 20))
-            self.mug(layer, hx - 6, hy - 8, q)
+        g, q = SMOOTH(min(1, sip / 0.4)), SMOOTH(max(0, (sip - 0.4) / 0.6))        # first the hand goes to the mug, then both to the mouth
+        way = lambda keys, mat, mouth: (keys + (mat - keys) * g) * (1 - q) + mouth * q
+        ex, ey = way(250, 282, 258), way(206 - ty, 206, 180)
+        hx, hy = way(230, 328, 216), way(216 + ty, MUG + 8, 112) - 16 * math.sin(math.pi * q) - 10 * math.sin(math.pi * g) * (1 - q)
+        if sip > 0.02:
+            self.limb(layer, tube(25 - 2 * g, (222, 172), (ex, ey), (hx + 10 * g, hy + 12 * q + 4 * g * (1 - q))), hood * 0.94, " ::.:", 2, box=(28, 6, 51, 20))
+            self.limb(layer, ell(hx + 7, hy + 2, 9, 8), skin, " .", 3, 0.6, (28, 4, 51, 20))
+            self.mug(layer, *((hx - 6, hy - 8) if q > 0 else (322, MUG)), q)
         else:
             self.limb(layer, tube(25, (222, 172), (ex, ey), (hx, hy)), hood * 0.92, " ::.:", 2, box=(28, 11, 38, 19))
         # neck, body with a hood, chair
@@ -680,18 +829,27 @@ class Room:
         self.limb(layer, ell(x + 32 - 6 * look, y + 3, 8, 14), rgb("fe8019"), " o", 12, 0.6, (26, 4, 33, 10))
         if look < 0.6:
             self.limb(layer, ell(x - 32, y + 3, 8, 14), rgb("fe8019"), " o", 13, 0.6, (18, 4, 25, 10))
-        if sip < 0.02:
-            self.mug(layer, 322, DESK - RY - 26)
+        if sip <= 0.02:
+            self.mug(layer, 322, MUG)
         px, a = layer
         ys, xs = np.nonzero(a[:H - RY, :, 0] > 0.004)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         return RY + y0, RX + x0, bytes_(px[y0:y1, x0:x1]), bytes_(a[y0:y1, x0:x1] * 255)
 
+    soon = 27                                            # so many steps of poses() are needed before it can be seen
+
     def poses(self):
         """Draws every pose once, one for each step of this loop: drawing one takes longer than a picture may."""
-        for pose in [(tap, nod, 0, 0) for tap in (-1, 0, 1) for nod in range(-2, 3)] + [(0, 0, n, 0) for n in range(1, SIPS + 1)] + [(0, 0, 0, n) for n in range(1, LOOKS + 1)]:
-            self.kept.setdefault(pose, None) or self.kept.update({pose: self.person(pose[0], pose[1], pose[2] / SIPS, pose[3] / LOOKS)})
-            yield
+        def draw(poses):
+            for pose in poses:
+                self.kept.get(pose) or self.kept.update({pose: self.person(pose[0], pose[1], pose[2] / SIPS, pose[3] / LOOKS)})
+                yield
+        yield from draw((tap, nod, 0, 0) for tap in (-1, 0, 1) for nod in range(-2, 3))
+        for i, name in enumerate(self.cat.names()):          # these are small: three in one step
+            self.cat.get(*name)
+            if i % 3 == 2:
+                yield
+        yield from draw([(0, 0, n, 0) for n in range(1, SIPS + 1)] + [(0, 0, 0, n) for n in range(1, LOOKS + 1)])
 
     def mug(self, layer, x, y, tilt=0.0):
         lay, alpha = layer
@@ -718,7 +876,7 @@ class Room:
         lap, s = divmod(t, 48.0)
         tea, view = 13 + 7 * chance(lap, "tea"), 33 + 6 * chance(lap, "view")
         ramp = lambda a, b, soft: max(0.0, min(1.0, (s - a) / soft, (b - s) / soft))
-        sip, look = ramp(tea, tea + 6.0, 1.1), SMOOTH(ramp(view, view + 5.5, 0.6))
+        sip, look = ramp(tea, tea + 7.4, 2.0), SMOOTH(ramp(view, view + 5.5, 0.6))
         mode = "code"
         if 24 < s < 31:
             mode = "test"
@@ -816,6 +974,8 @@ class Room:
             ray = (self.glow * (0.62 + 0.45 * lamp)).astype(F)
             now = self.still + self.beam * ray
             self.lit = bytes_(now + self.bolt * F(flash) if flash > 0.01 else now)
+            at = np.s_[220:, 90:320]                         # only where the cat is
+            self.on_cat = self.light[at] * F(1.06) + self.by_screen[at] * (ray * F(0.30 / 255)) + self.by_window[at] * F(flash * 0.8)
             self.on_body = self.light[RY:, RX:] * F(0.95 / 255) + self.by_screen[RY:, RX:] * (ray * F(0.50 / 255 / 255))
         pic = o.canvas[PAD:PAD + H, PAD:PAD + W]             # its frame is used: this one is made in the same place
         pic[:] = self.lit
@@ -832,30 +992,20 @@ class Room:
         part, light = pic[y:y + h, x:x + w], self.on_body[y - RY:y - RY + h, x - RX:x - RX + w]
         part[:] = np.minimum(255, part * ((255 - a) * F(1 / 255)) + px * (light * F(255)))
         self.small(t, sip, lamp, flash)
+        p = self.cat.plan(t, chance)
+        self.cat.show(pic[220:, 90:320], self.on_cat, p)
+        n = np.arange(3)                                     # z z z, as long as it sleeps
+        age = (n / 3 + t * 0.13) % 1
+        o.put(self.cat.x + 152 + 14 * age + 3 * np.sin(age * 6), self.cat.y + 248 - 30 * age, N["z"], 0.7 * np.sin(np.pi * age) * (1 - p["up"]), CREAM * 0.8)
         return pic
 
     def small(self, t, sip, lamp, flash):
         put = self.out.put
-        if sip < 0.02:                                       # the tea is hot
+        if sip < 0.3:                                        # the tea is hot
             n = np.arange(5)
             age = (n / 5 + t * 0.22) % 1
-            put(RX + 332 + 5 * np.sin(age * 7 + n), DESK - 30 - age * 44, np.array([N[c] for c in "()~(~"]), 0.6 * np.sin(np.pi * age), CREAM * 0.9)
+            put(RX + 332 + 5 * np.sin(age * 7 + n), DESK - 8 - age * 50, np.array([N[c] for c in "()~(~"]), (0.6 - 2 * sip) * np.sin(np.pi * age), CREAM * 0.9)
         x, y, c = (np.array(v) for v in zip(*self.bulbs))    # a string of lights
         for i in range(6):
             k = slice(i, None, 6)
             put(x[k], y[k] + 2, N["o"], np.full(len(x[k]), (0.35 + 0.65 * lamp) * (0.72 + 0.28 * math.sin(t * 1.3 + i * 1.7))), c[i])
-        # the cat: asleep, now and then it looks up
-        nap, f = divmod(t / 17, 1)
-        awake = f > 0.80 and chance(nap, "cat") < 0.7
-        eyes = "( o.o )" if awake and int(t * 1.7) % 5 else "( -.- )"
-        tail = "~" if int(t * 1.1) % 6 else "`"
-        cat = [" /\\_/\\ ____", eyes + "    \\", "  \" \" (____)" + tail]
-        lit = self.light[DESK - 14, 190]
-        tones = rgb("fe8019") * lit * 1.05
-        breath = 0.8 * math.sin(t * 1.9)
-        gx, gy, gs = zip(*[(180 + j * GW, DESK - 30 + i * GH + (breath if i == 0 and j > 7 else 0), N[c]) for i, r in enumerate(cat) for j, c in enumerate(r) if c != " "])
-        put(np.array(gx), np.array(gy), np.array(gs), 1.0, tones)
-        if not awake:
-            n = np.arange(3)
-            age = (n / 3 + t * 0.13) % 1
-            put(196 + 16 * age + 3 * np.sin(age * 6), DESK - 44 - 34 * age, N["z"], 0.7 * np.sin(np.pi * age), CREAM * 0.8)

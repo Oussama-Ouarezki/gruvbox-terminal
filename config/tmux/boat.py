@@ -1,6 +1,7 @@
-"""The fourth place for the welcome card: a small boat with a lamp on a big lake between mountains (lake.py takes turns with the others).
-Somebody fishes, alone or with a friend. The water is calm or wavy. Sometimes they fall asleep and a bird sits down on the hat, and
-sometimes something huge swims by underneath. Every trip is another one.  frame(t, numbers, hour) gives one picture."""
+"""The fourth place for the welcome card: a small boat with a lantern on a big lake between mountains (lake.py takes turns with the others).
+We see the people from behind: they look at the lake, at the mist and at whatever is out there. Somebody fishes, alone or with a friend. The water is
+calm or wavy. Sometimes they fall asleep and a bird sits down on the hat, sometimes something huge swims by underneath and the lantern grows dim, and
+sometimes something stands up in the mist and looks. Every trip is another one.  frame(t, numbers, hour) gives one picture."""
 import math
 
 import numpy as np
@@ -10,12 +11,15 @@ from lakeview import COLS, CREAM, F, GH, GW, H, INK, N, PAD, SEA, SKY, SP, W, La
 from scenes import SMOOTH, TURN, art, chance
 
 TRIP, GLIDE = 150, 11                                # seconds on the lake, and for coming and going
-BX, BY = 322, SP + 42                                # the boat: its middle, and the water around it
-LC, LR = 66, 14                                      # signs of the picture of the boat, and the row and column of its middle:
-MX, MY = 33.0 * GW, 13.0 * GH                        # there it floats and turns
-TIP = (62.6 * GW, 6.1 * GH)                          # the end of the rod
-HAT = (41.2 * GW, 5.15 * GH)                         # here the bird sits, when the head has sunk down
-LAMP = (33.0 * GW, 1.6 * GH)
+BX, BY = 322, SP + 50                                # the boat: its middle, and the water around it
+BW, BH = 40 * GW, 13 * GH                            # the picture of the boat, in points, and its middle:
+MX, MY = 140.0, 148.0                                # there it floats and turns
+HOOK = (52.0, 37.0)                                  # here the lantern hangs
+LAMP = (52.0, 52.0)                                  # its light
+NECK = ((166.0, 80.0), (108.0, 84.0))                # here the heads turn: the one with the straw hat, and the friend
+HAT = (0.0, -38.0)                                   # from there to the top of the hat, where the bird sits
+RODS = (((190, 99), (232, 30), 72), ((86, 103), (74, 26), -84))                                    # hand, end of the rod, how far the float is from it
+GIANTS = "deer", "neck", "round"
 DEEP = H - SP
 clip = lambda v: min(1.0, max(0.0, v))
 
@@ -49,153 +53,6 @@ THIN = "t"                                           # no body behind it
 BEHIND = {"e": "s", "q": "b"}                         # an eye: dark signs on this colour
 MUCH = {"s": 0.88, "x": 0.88, "w": 0.80, "y": 0.72, "r": 0.66, "l": 0.95, "b": 0.80, "B": 0.66, "o": 0.85}                  # how bright the body is behind the signs
 
-HULL = art(r"""
-\____________________________________/
- \=-==-==-==-==-==-==-==-==-==-==-==/
-  `-.____________________________.-'
-"""), art(r"""
-hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
- HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
-  HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
-""")
-POLE = art(r"""
- ,^.
-[ # ]
- `T'
-  |
-  |
-  |
-  |
-  |
-  |
-  |
-  |
-"""), art(r"""
- YYY
-YlllY
- YYY
-  i
-  i
-  i
-  i
-  i
-  i
-  i
-  i
-""")
-ROD = art(r"""
-            _.-'
-        _.-'
-    _.-'
-_.-'
-"""), art(r"""
-            tttt
-        tttt
-    tttt
-tttt
-""")
-BODY = {                                             # the one with the straw hat, looking to the right
-    "awake": (art(r"""
-    ____
-  _/____\_
-   (  ' '>
-   (_  - )
-  /~~~~~\\_
-  |::::|`--o=
-  |::::|__/\
-"""), art(r"""
-    yyyy
-  yyrrrryy
-   sssesex
-   ssssex
-  rrrrrrBBB
-  BBBBBBBBBsp
-  BBBBBBpppp
-""")),
-    "nod": (art(r"""
-
-    ____
-  _/____\_
-   (  - ->
-  /~~_-_)\_
-  |::::|`--o=
-  |::::|__/\
-"""), art(r"""
-
-    yyyy
-  yyrrrryy
-   sssesex
-  rrssssrBB
-  BBBBBBBBBsp
-  BBBBBBpppp
-""")),
-    "sleep": (art(r"""
-
-     ____
-   _/____\_
-    ( -_-)>
-  /~~\ o_)._
-  |::::|`--o=
-  |::::|__/\
-"""), art(r"""
-
-     yyyy
-   yyrrrryy
-    ssesesx
-  rrrsesssBB
-  BBBBBBBBBsp
-  BBBBBBpppp
-"""))}
-FRIEND = {                                           # with a woolly hat and a beard; turned around when put into the boat
-    "awake": (art(r"""
-     o
-    /~~\
-   [====]
-   (  ' '>
-   (%%_%%)
-  /;;%%;\\_
-  |;;;;|`--o=
-  |;;;;|__/\
-"""), art(r"""
-     w
-    rrrr
-   wwwwww
-   sssesex
-   dddedd
-  GGddddGGG
-  GGGGGGGGGsp
-  GGGGGGpppp
-""")),
-    "sleep": (art(r"""
-
-      o
-     /~~\
-    [====]
-    ( - ->
-  /;(%%o%)\_
-  |;;%%;|--o=
-  |;;;;|__/\
-"""), art(r"""
-
-      w
-     rrrr
-    wwwwww
-    ssesex
-  GGdddeddGG
-  GGGddGGGGsp
-  GGGGGGpppp
-"""))}
-FRIEND["nod"] = FRIEND["sleep"]
-THINGS = art(r"""
-   ><>
-  \~~~/  ____
-   \_/  |_[]_|
-"""), art(r"""
-   bbb
-  iiiii  dddd
-   kkk  dddddd
-""")
-THINGS = THINGS[0], [r.replace("i", "k") for r in THINGS[1]]
 BIRD = {"sit": (art(r"""
    __
   (' >
@@ -225,15 +82,6 @@ BBbbooo
 BBBBbooo
  BB
 """))}
-FLOAT = art(r"""
- !
-(_)
-"""), art(r"""
- t
-rrr
-""")
-
-
 def turned(rows, tones):
     wide = max(len(r) for r in rows + tones)
     rows, tones = ([r.ljust(wide)[::-1] for r in v] for v in (rows, tones))
@@ -245,25 +93,29 @@ class Boat(Lake):
 
     def __init__(self):
         super().__init__()
-        self.kept, self.left_at, self.visit, self.sea, self.roll, self.lit_key, self.beast_key = {}, None, 0, 0.3, 0.0, None, None
-        y, x = np.mgrid[0:LR * GH, 0:LC * GW].astype(F)
-        self.near = (np.exp(-np.hypot(x - LAMP[0], y - LAMP[1]) / 95) * 1.35)[..., None] * (rgb("ffc878") / 255)
-        self.birds = {(k, left): self.sprite(*(turned(*v) if left else v), 0.62) for k, v in BIRD.items() for left in (False, True)}
-        self.bob = self.sprite(*FLOAT, 0.8)
-        self.sleepy = [self.sprite(["z"], ["w"], 0, bare=True, big=k) for k in (1.1, 1.5, 1.9)]
-        self.oh = self.sprite(["!"], ["y"], 0, bare=True, big=2.1)
-        self.beasts = {}
-        y, x = np.mgrid[0:230, 0:260].astype(F)
-        d = np.hypot(x - 130, (y - 115) * 1.1)
-        self.shine_px = bytes_((np.exp(-d / 30) * 0.95 + np.exp(-d / 85) * 0.42 - np.exp(-122 / 85) * 0.42).clip(0)[..., None] * rgb("e09038")).astype(np.uint16)
+        self.left_at, self.visit, self.sea, self.roll, self.lit_key, self.beast_key, self.giant_key = None, 0, 0.3, 0.0, None, None, None
+        y, x = np.mgrid[0:BH, 0:BW].astype(F)
+        self.near = (np.exp(-np.hypot(x - LAMP[0], y - LAMP[1]) / 74) * 1.5)[..., None] * (rgb("ffc070") / 255)
+        self.birds = {(k, left): self.sprite(*(turned(*v) if left else v), 0.62, big=0.66) for k, v in BIRD.items() for left in (False, True)}
+        self.sleepy = [self.sprite(["z"], ["w"], 0, bare=True, big=k) for k in (1.0, 1.3, 1.6)]
+        self.beasts, self.crews, self.heads, self.giants = {}, {}, None, {}
+        self.lantern = self.make_lantern()
+        shine = lambda size, parts: bytes_(sum((np.exp(-np.hypot(*np.mgrid[-size:size, -size:size]) / r) - math.exp(-size * 0.94 / r)).clip(0) * k for r, k in parts)[..., None] * np.ones(3) * 255).astype(np.uint16)
+        self.shine_px = (shine(120, ((26, 0.95), (80, 0.42))) * (rgb("e09038") / 255)).astype(np.uint16)
+        self.wisp_px = (shine(26, ((3.2, 1.0), (9, 0.55))) * (rgb("9fe0b0") / 255)).astype(np.uint16)
+        self.eye_px = {k: (shine(16, ((2.2, 1.1), (5.5, 0.5))) * (rgb(c) / 255)).astype(np.uint16) for k, c in (("neck", "fabd2f"), ("deer", "cfeee0"), ("round", "ffe9a8"))}
+        m = np.clip((cloth(76, 1024, 13, 71) - 0.24) * 1.9, 0, 1) * np.sin(np.linspace(0.05, math.pi - 0.02, 76))[:, None] ** 1.3          # the mist over the lake: two layers
+        self.veil = [Image.fromarray(bytes_(np.hstack([v, v[:, :W + 8]]) * 255.0)) for v in (m, np.roll(m[:, ::-1], 300, 1))]
 
     def poses(self):
         """Everything that is drawn once, in small steps, so that no picture has to wait for it later."""
-        for mate in ("", "awake", "sleep"):
-            for pose in BODY:
-                yield self.crew(pose, mate)
+        for mate in (False, True):
+            yield self.crew(mate)
+        yield self.faces()
         for kind in range(3):
             yield self.creature(kind)
+        for kind in GIANTS:
+            yield self.giant(kind)
 
     def creature(self, kind):
         if kind not in self.beasts:
@@ -292,42 +144,165 @@ class Boat(Lake):
             px = np.asarray(Image.fromarray(np.clip(px, 0, 255).astype(np.uint8), "RGBX").resize((round(m * GW * big), round(n * GH * big)), Image.BICUBIC), F)
         return bled(px)
 
-    def crew(self, pose, mate):
-        """The boat with everybody in it. Kept: it is drawn once."""
-        if (pose, mate) not in self.kept:
-            g, c = [[" "] * LC for _ in range(LR)], [[" "] * LC for _ in range(LR)]
+    def layer(self, w, h, shapes, low, high, ink, skin, light=(LAMP[0], LAMP[1]), edge="/\\_-'`,.()~\"|", rim=1.0, seed=4):
+        """A dark body out of outlines: its signs, and on its edge the light of the lantern and of the sky. Gives colour, how solid it is, warm light, cold light."""
+        big = Image.new("L", (w * 4, h * 4))
+        pen = ImageDraw.Draw(big)
+        for points in shapes:
+            pen.polygon([(4 * x, 4 * y) for x, y in points], fill=255)
+        mask = big.resize((w, h), Image.BOX)
+        a = np.asarray(mask, F) / 255
+        n, m = h // GH, w // GW
+        line = np.asarray(ImageChops.subtract(mask, mask.filter(ImageFilter.MinFilter(5))).resize((m * 3, n * 5), Image.BOX), F) / 255
+        full = np.asarray(mask.resize((m, n), Image.BOX), F) / 255
+        on = line.reshape(n, 5, m, 3).mean((1, 3)) > 0.12
+        signs = np.array([N[c] for c in skin])
+        i, j = np.mgrid[0:n, 0:m]
+        some = signs[np.random.default_rng(seed).integers(0, len(signs), (n, m))]
+        g = np.where(on, self.match(line * 1.4, edge), np.where(full > 0.7, some, N[" "]))
+        s = self.spread(g)[..., None]
+        s = np.pad(s, ((0, h - s.shape[0]), (0, w - s.shape[1]), (0, 0)))
+        up = np.linspace(1, 0, h, dtype=F)[:, None, None]
+        colour = (rgb(low) + (rgb(high) - rgb(low)) * up) * (1 - s * 0.85) + rgb(ink) * s * 0.85
+        b = np.asarray(mask.filter(ImageFilter.GaussianBlur(1.5)), F) / 255
+        gy, gx = np.gradient(b)
+        y, x = np.mgrid[0:h, 0:w].astype(F)
+        dx, dy = light[0] - x, light[1] - y
+        far = np.hypot(dx, dy) + 1
+        warm = np.clip(-(gx * dx + gy * dy) / far * 5.4, 0, 1) * np.exp(-far / 120) * 2.6
+        cold = np.clip(gy * 3.6 - np.abs(gx) * 0.6, 0, 1) + 0.25 * np.clip(np.hypot(gx, gy) * 3, 0, 1)
+        return [colour.astype(F), a[..., None], (warm[..., None] * rgb("ffb860") * rim).astype(F), (cold[..., None] * rgb("9fc4c0") * rim).astype(F)]
 
-            def lay(part, x, y):
-                rows, tones = part
-                for i, tones_ in enumerate(tones):
-                    for j, tone in enumerate(tones_):
-                        if tone != " ":
-                            c[y + i][x + j], g[y + i][x + j] = tone, rows[i][j] if j < len(rows[i]) else " "
-            lay(POLE, 31, 0)
-            lay(ROD, 47, 6)
-            lay(BODY[pose], 36, 11 - len(BODY[pose][0]))
-            if mate:
-                lay(turned(*ROD), LC - 47 - 15, 6)
-                part = turned(*FRIEND[mate])
-                lay(part, LC - 36 - len(part[0][0]) + 1, 11 - len(part[0]))
-            else:
-                lay(THINGS, 17, 8)
-            lay(HULL, 14, 11)
-            px = self.sprite(["".join(r) for r in g], ["".join(r) for r in c], 0.50)
-            lines = Image.new("L", (LC * GW * 4, LR * GH * 4))
-            pen, q = ImageDraw.Draw(lines), np.linspace(0, 1, 24)
-            for way in (1, -1) if mate else (1,):
-                x = MX + way * (46.5 * GW - MX + (TIP[0] - 46.5 * GW) * q)
-                y = 126 + (TIP[1] - 126) * q ** 0.93
-                w = 1.7 - 1.0 * q
-                pen.polygon([(4 * a, 4 * b) for a, b in [*zip(x, y - w), *zip(x[::-1], (y + w)[::-1])]], fill=255)
-            a = np.asarray(lines.resize((LC * GW, LR * GH), Image.BOX), F)[..., None] / 255
-            free = a * (1 - px[..., 3:] / 255 * (np.abs(np.arange(LC * GW) - MX) < 13 * GW)[None, :, None])
-            px = np.dstack([px[..., :3] * (1 - free) + rgb("d9a45f") * free, np.maximum(px[..., 3:], free * 255)])                # colours only matter where it is solid
-            px[..., :3] = np.where((px[..., 3:] < 3) | (a > 0.02) & (px[..., 3:] <= free * 255 + 1), rgb("d9a45f") * (a > 0), px[..., :3])
-            self.kept[pose, mate] = [(px[3 * GH:, 13 * GW:53 * GW], self.near[3 * GH:, 13 * GW:53 * GW], 13 * GW, 3 * GH), (px[:4 * GH, 30 * GW:36 * GW], self.near[:4 * GH, 30 * GW:36 * GW], 30 * GW, 0)] + [
-                (px[5 * GH:11 * GH, l * GW:(l + 13) * GW], self.near[5 * GH:11 * GH, l * GW:(l + 13) * GW], l * GW, 5 * GH) for l in ((53, 0) if mate else (53,))]
-        return self.kept[pose, mate]
+    @staticmethod
+    def over(under, top):
+        a = top[1]
+        return top if under is None else [under[0] * (1 - a) + top[0] * a, np.maximum(under[1], a), under[2] * (1 - a) + top[2] * a, under[3] * (1 - a) + top[3] * a]
+
+    @staticmethod
+    def ready(px):
+        """Colour that goes on beyond the edge, and the light on it."""
+        colour, a, warm, cold = px
+        return bled(np.dstack([colour * a, a * 255])), warm * a, cold * a
+
+    def crew(self, mate):
+        """The boat with the bodies in it, from behind. The heads turn and the lantern swings: they are pictures of their own."""
+        if mate in self.crews:
+            return self.crews[mate]
+        w, h = BW, BH
+        u = np.linspace(-1, 1, 81)
+        x = MX + u * 126
+        rail = 118 - 21 * np.abs(u) ** 2.6                           # the edge of the boat: higher at both ends
+        keel = 163 - 46 * np.abs(u) ** 5
+        px = self.layer(w, h, [[*zip(x, rail + 1), *zip(x[::-1], (rail - 5 + 3 * np.abs(u))[::-1])]], "1a0f0a", "2b1a10", "5a3a22", "  -  _ ", rim=0.5)        # the other side, inside
+        pole = [(33.0, 128), (31.5, 60), (32, 42), (35, 33), (41, 29), (48, 30), (HOOK[0], HOOK[1])]
+        pole = [(x_, y_) for x_, y_ in pole]
+        px = self.over(px, self.layer(w, h, [[*[(a - 1.7, b) for a, b in pole[:3]], *[(a - 1.0, b - 1.6) for a, b in pole[3:]], *[(a + 1.0, b + 1.4) for a, b in pole[:2:-1]], *[(a + 1.7, b) for a, b in pole[2::-1]]]], "3a2415", "5a3a20", "a5673f", " ", edge="|/_", rim=0.8))
+        people = [(NECK[0][0], 74, 122, 24, 31, "0e1a1d", "203438", "4f7f80", 0)]
+        if mate:
+            people.append((NECK[1][0], 80, 122, 21, 27, "1c1014", "37202a", "94586a", 1))
+        else:                                                           # a basket and a net beside the lonely one
+            px = self.over(px, self.layer(w, h, [[(86, 122), (82, 103), (87, 99), (111, 99), (116, 103), (112, 122)]], "2a1a0e", "5c4020", "a88a50", "##=#", rim=0.7, seed=9))
+            px = self.over(px, self.layer(w, h, [[(84, 104), (86, 97), (99, 94), (112, 97), (114, 104)]], "3a2a16", "6d4e28", "c0a060", "==-", rim=0.8, seed=9))
+        for cx, top, foot, slim, wide, low, high, ink, who in people:       # a cloak: shoulders, and folds down to the seat
+            q = np.linspace(0, 1, 24)
+            side = slim * (1 - np.exp(-q * 7)) * 0.92 + (wide - slim * 0.92) * q ** 1.6 + 5 * (1 - q)
+            y = top + (foot - top) * q ** 1.25
+            px = self.over(px, self.layer(w, h, [[*zip(cx - side, y), *zip((cx + side)[::-1], y[::-1])]], low, high, ink, "  | : ' | ", seed=5 + who))
+            shade = np.zeros((h, w, 1), F)                             # the folds
+            yy, xx = np.mgrid[0:h, 0:w].astype(F)
+            v = np.clip((yy - top) / (foot - top), 0, 1)
+            spread = np.clip(slim + (wide - slim) * v, 1, None)
+            shade[..., 0] = 0.24 * np.cos((xx - cx) / spread * 11 + 2.0 * who) * np.clip(v * 2.2 - 0.3, 0, 1) - 0.42 * np.clip((xx - cx) / spread, 0, 1)
+            inside = (np.abs(xx - cx) < side.max() + 2)[..., None] & (yy > top - 2)[..., None]
+            px[0] = np.where(inside, px[0] * (1 + shade), px[0])
+        px = self.over(px, self.layer(w, h, [[*zip(x, rail), *zip(x[::-1], keel[::-1])]], "23140c", "5a3620", "9a6238", "= - _ - =-", rim=0.55))
+        yy, xx = np.mgrid[0:h, 0:w].astype(F)
+        v = np.interp(xx, x, rail)
+        for k, much in ((9, 0.45), (19, 0.40), (30, 0.35)):                # the planks
+            px[0] = px[0] * (1 - much * np.exp(-((yy - v - k) / 1.1) ** 2) * (yy > v))[..., None]
+        edge = np.exp(-((yy - v - 1.8) / 1.7) ** 2) * (np.abs(xx - MX) < 125)
+        px[0] = px[0] + (rgb("b97a45") - px[0]) * (edge * 0.75)[..., None]
+        self.crews[mate] = self.ready(px)
+        return self.crews[mate]
+
+    def faces(self):
+        """The heads, from behind: a wide straw hat, and a hood. Each turns around its neck."""
+        if self.heads is None:
+            w, h, px, py = 14 * GW, 5 * GH, 7 * GW, 50
+            lamp = lambda k: (LAMP[0] - NECK[k][0] + px, LAMP[1] - NECK[k][1] + py)
+            q = np.linspace(-1, 1, 41)
+            hair = [(px - 8, py - 16), (px + 8, py - 16), (px + 8.5, py - 3), (px + 5, py + 3), (px - 5, py + 3), (px - 8.5, py - 3)]
+            hat = self.layer(w, h, [hair], "0c0a09", "17110f", "3c312c", " ' ,", light=lamp(0), rim=0.8)
+            brim = [*zip(px + q * 33, py - 38 + 24 * np.abs(q) ** 0.92), *zip((px + q * 33)[::-1], (py - 14 + 6.5 * (1 - q ** 2))[::-1])]
+            hat = self.over(hat, self.layer(w, h, [brim], "5a3f18", "8a6526", "c79a45", "/ - \\ _ ", light=lamp(0), rim=1.1, seed=8))
+            yy, xx = np.mgrid[0:h, 0:w].astype(F)
+            v = (yy - (py - 38)) - 24 * np.abs((xx - px) / 33) ** 0.92          # rings of straw
+            ring = 0.5 + 0.5 * np.cos((yy - py + 38 + 0.10 * np.abs(xx - px)) * 1.05)
+            hat[0] = hat[0] * (0.74 + 0.36 * ring * (v > 0) - 0.30 * np.clip((xx - px) / 33, -0.4, 1))[..., None]
+            a = np.linspace(0, 1, 30)
+            half = 13.5 * np.sin(np.pi * np.clip(a * 0.80 + 0.03, 0, 1)) ** 0.62 + 5.5 * a ** 3
+            y = py - 34 + 42 * a
+            tip = 3.0 * (1 - a) ** 2                                       # the point of the hood hangs to one side
+            hood = self.layer(w, h, [[*zip(px - half + tip, y), *zip((px + half + tip)[::-1], y[::-1])]], "1c1014", "44262f", "a06a78", " : | ' ", light=lamp(1), seed=6)
+            fold = np.exp(-((xx - px - 1.5) / 1.6) ** 2) * (yy > py - 26)
+            hood[0] = hood[0] * (1 - 0.45 * fold[..., None])
+            self.heads = [(self.ready(v), px, py) for v in (hat, hood)]
+        return self.heads
+
+    def make_lantern(self):
+        """A small iron lantern: (points, the place where it hangs)."""
+        w, h = 28, 40
+        yy, xx = np.mgrid[0:h * 4, 0:w * 4].astype(F) / 4
+        x, y = xx - 14, yy - 4
+        glass = (np.abs(x) < 6.2 - 0.10 * np.abs(y - 15)) & (y > 8) & (y < 22)
+        iron = ((np.abs(x) < 7.6) & (y > 21.5) & (y < 25)) | ((y > 3) & (y < 8.6) & (np.abs(x) < 2.0 + (y - 3) * 1.15)) | (glass & (np.abs(np.abs(x) - 5.4) < 0.7)) | ((np.abs(np.hypot(x, y - 1) - 2.4) < 0.7))
+        fire = np.exp(-(x / 3.4) ** 2 - ((y - 16) / 5.0) ** 2)
+        colour = np.where(iron[..., None], rgb("4a2f1a"), rgb("d8861f") + (rgb("fff6cf") - rgb("d8861f")) * fire[..., None])
+        a = (iron | glass)[..., None].astype(F)
+        px = np.dstack([colour * a, a * 255]).reshape(h, 4, w, 4, 4).mean((1, 3)).astype(F)
+        return bled(px), 14.0, 5.0
+
+    def giant(self, kind):
+        """What stands in the mist: a dark outline, larger than a house. Gives its points, its cold edge, its eyes, and the row that is at the water when it is up."""
+        if kind in self.giants:
+            return self.giants[kind]
+        q = np.linspace(0, 1, 50)
+        if kind == "deer":
+            w, h, cx = 24 * GW, 11 * GH, 84.0
+            shapes = [[(cx - 30, h), (cx - 23, 112), (cx - 14, 92), (cx - 12, 74), (cx - 9, 66), (cx + 9, 66), (cx + 12, 74), (cx + 14, 92), (cx + 23, 112), (cx + 30, h)],
+                      [(cx - 9, 66), (cx - 10, 78), (cx - 6.5, 96), (cx, 101), (cx + 6.5, 96), (cx + 10, 78), (cx + 9, 66)]]
+            for d in (-1, 1):
+                shapes.append([(cx + d * 8, 70), (cx + d * 25, 61), (cx + d * 27, 66), (cx + d * 10, 77)])                               # ears
+                beam = np.stack([cx + d * (5 + 58 * q ** 0.85), 66 - 52 * q ** 1.25 - 9 * np.sin(q * math.pi)], 1)
+                thick = 4.4 * (1 - q) + 1.5
+                shapes.append([*zip(beam[:, 0], beam[:, 1] - thick), *zip(beam[::-1, 0], (beam[:, 1] + thick)[::-1])])
+                for at, up, out in ((10, 30, 3), (19, 38, 8), (28, 32, 7), (37, 25, 9), (30, -13, 13)):
+                    bx, by = beam[at]
+                    shapes.append([(bx - 3.4, by + 1), (bx + d * out, by - up), (bx + 3.4, by + 1)])
+            eyes, foot = [(cx - 7.0, 80), (cx + 7.0, 80)], h - 6
+        elif kind == "neck":
+            w, h = 28 * GW, 10 * GH
+            mid = np.stack([62 + 34 * np.sin(q * 2.6 + 0.2) - 6 * q, h - 104 * q], 1)
+            thick = 17 * (1 - q) ** 1.1 + 6.5
+            shapes = [[*zip(mid[:, 0] - thick, mid[:, 1]), *zip((mid[:, 0] + thick)[::-1], mid[::-1, 1])]]
+            hx, hy = mid[-1]
+            shapes.append([(hx - 8, hy + 8), (hx - 7, hy - 5), (hx + 4, hy - 10), (hx + 18, hy - 6), (hx + 36, hy + 1), (hx + 37, hy + 6), (hx + 20, hy + 9), (hx + 4, hy + 13)])
+            shapes += [[(hx - 5, hy - 5), (hx - 13, hy - 17), (hx + 3, hy - 9)], [(hx + 1, hy - 8), (hx - 3, hy - 20), (hx + 8, hy - 8)]]
+            for a, b, c in ((124, 26, 30), (166, 17, 20)):                    # its back
+                shapes.append([*zip(a + b * np.cos(q * math.pi), h - c * np.sin(q * math.pi)), (a - b, h)])
+            eyes, foot = [(hx + 10, hy - 1)], h - 5
+        else:
+            w, h, cx = 24 * GW, 9 * GH, 84.0
+            shapes = [[*zip(cx + 62 * np.cos(q * math.pi), h - (h - 14) * np.sin(q * math.pi) ** 0.72)]]
+            for d in (-1, 1):                                                  # grass and small trees grow on it
+                for k, up in ((8, 12), (20, 17), (33, 9), (45, 12)):
+                    j = cx + d * k + 3
+                    top = h - (h - 14) * math.sin(math.acos(min(1, abs(j - cx) / 62))) ** 0.72
+                    shapes.append([(j - 4.5, top + 4), (j, top - up), (j + 4.5, top + 4)])
+            eyes, foot = [(cx - 23, 58), (cx + 23, 58)], h - 5
+        px = self.layer(w, h, shapes, "0a1214", "101c1f", "5c807c", "   .   '    ", light=(w / 2, -400), seed=12)
+        self.giants[kind] = self.ready(px), eyes, foot
+        return self.giants[kind]
 
     def beast(self, mask, eye, spots, power, tail):
         """Something huge, looking to the right: its outline and its skin in signs. mask = where it is, in points."""
@@ -472,31 +447,39 @@ class Boat(Lake):
             self.left_at, self.visit = t - GLIDE, self.visit + 1      # the first boat is there already
         lap, s = divmod(t - self.left_at, TRIP)
         key = self.visit, int(lap)
-        p = dict(s=s, mate="awake" if chance(*key, "friend") < 0.5 else "", pose="awake", bird=None, beast=None, oh=0.0, doze=None, mate_doze=None)
+        p = dict(s=s, mate=chance(*key, "friend") < 0.55, sleep=[0.0, 0.0], nod=[0.0, 0.0], doze=[None, None], bird=None, beast=None, giant=None)
         p["x"] = BX - (W + 60) * (1 - ease(s / GLIDE)) + (W + 60) * ease((s - TRIP + GLIDE) / GLIDE)
-        p["cast"] = ease((s - GLIDE - 0.5) / 1.6) * (1 - ease((s - TRIP + GLIDE + 2.5) / 1.6))
-        if lap == 0 or chance(*key, "sleep") < 0.75:       # they fall asleep
+        p["cast"] = ease((s - GLIDE - 0.5) / 1.8) * (1 - ease((s - TRIP + GLIDE + 2.5) / 1.8))
+
+        def dozes(who, a, b):
+            p["sleep"][who] = ease((s - a) / 2.6) * (1 - ease((s - b) / 0.9))
+            q = (s - a + 7) / 7                             # before that the head sinks and comes up again, twice
+            if 0 < q < 1:
+                p["nod"][who] = 0.55 * math.sin(math.pi * (q * 2 % 1)) ** 4
+            if a + 1.5 < s < b:
+                p["doze"][who] = s - a - 1.5
+        if chance(*key, "sleep") < (0.8 if lap == 0 else 0.6):       # they fall asleep
             a = 34 + 22 * chance(*key, "when")
             b = a + 38 + 18 * chance(*key, "long")
-            if a - 6 < s < a:
-                p["pose"] = "nod" if (s - a) % 2.0 > 1.15 else "awake"
-            elif a <= s < b:
-                p["pose"], p["doze"] = "sleep", s - a
+            dozes(0, a, b)
             if chance(*key, "bird") < 0.9 and a + 5 < s < b + 4:
                 p["bird"] = s - a - 5, s - b, chance(*key, "side") < 0.5
         if p["mate"] and chance(*key, "mate sleeps") < 0.35:
             a = 70 + 20 * chance(*key, "mate when")
-            if a < s < a + 40:
-                p["mate"], p["mate_doze"] = "sleep", s - a
-        if chance(*key, "beast") < 0.8:
+            dozes(1, a, a + 40)
+        if chance(*key, "giant") < 0.45:                    # something stands up in the mist, looks, and goes down again
+            kind = GIANTS[int(chance(*key, "which") * 3)]
+            a, long_ = 30 + 45 * chance(*key, "giant when"), 34 + 14 * chance(*key, "giant long")
+            q = s - a
+            if 0 < q < long_ + 11:
+                p["giant"] = kind, chance(*key, "giant side") < 0.5, ease(q / 11) * (1 - ease((q - long_) / 11)), ease((q - 9) / 2.5) * (1 - ease((q - long_ + 1.5) / 2)), q
+        elif chance(*key, "beast") < 0.85:
             kind = int(chance(*key, "kind") * 3)
-            left, fast = chance(*key, "way") < 0.5, 36 + 10 * chance(*key, "fast")
+            left, fast = chance(*key, "way") < 0.5, 32 + 8 * chance(*key, "fast")
             wide = self.creature(kind)[0][0][0].shape[1]
             q = (s - 14 - 62 * chance(*key, "beast when")) * fast - wide / 2 - 10
             if -wide / 2 - 10 < q < W + wide / 2 + 10:
-                x = W - q if left else q
-                p["beast"] = kind, left, x, 101 + 5 * math.sin(s * 0.5)
-                p["oh"] = ease((q - 110) / 25) * (1 - ease((q - 260) / 30))
+                p["beast"] = kind, left, W - q if left else q, 104 + 5 * math.sin(s * 0.5)
         return p
 
     # ------------------------------------------------------------ on the water
@@ -549,25 +532,62 @@ class Boat(Lake):
 
     def water(self, t, wind, rain, fog, clear, tones, flash, glow):
         p = self.now_plan = self.plan(t)
-        near = 0.0
-        if p["beast"]:
-            near = math.exp(-((p["beast"][2] - p["x"]) / 150) ** 2)
+        self.air_tones, self.fog_now = tones, fog
+        near = math.exp(-((p["beast"][2] - p["x"]) / 150) ** 2) if p["beast"] else 0.0
         self.flash_now = flash
         self.lamp_on = min(1, max(self.dark, self.gloom * 1.7, fog * 0.45, 2.2 * (0.95 - self.bright), 0.10))
-        self.power = self.lamp_on * (0.95 + 0.03 * math.sin(t * 7.3) * math.sin(t * 2.1) + 0.02 * math.sin(t * 12.7))
+        fear = max(near, 0.55 * p["giant"][3] if p["giant"] else 0.0)              # the light doesn't like what is near
+        self.power = self.lamp_on * (0.95 + 0.03 * math.sin(t * 7.3) * math.sin(t * 2.1) + 0.02 * math.sin(t * 12.7)) * (1 - fear * (0.42 + 0.10 * math.sin(t * 9.1) * math.sin(t * 3.7)))
         x, y = p["x"], BY - SP
         lift = (self.swell(x - 60, y) + self.swell(x, y) + self.swell(x + 60, y)) / 3
         slope = (self.swell(x + 90, y) - self.swell(x - 90, y)) / 180
         moving = (ease(p["s"] / 2) * (1 - ease((p["s"] - 4) / (GLIDE - 4))) + ease((p["s"] - TRIP + GLIDE) / 4))
-        self.at = x, BY - lift * 0.9 - 5 * near, -slope * 1.05 + 0.035 * near * math.sin(t * 2.9) - 0.018 * moving + 0.007 * math.sin(self.roll * 0.9)
-        steady = self.light_on, round(self.lamp_on * 24) / 24, round(flash * 12) / 12
-        key = p["pose"], p["mate"], *steady[1:], *np.rint(self.light_on * 60).astype(int).tolist()
+        self.at = x, BY - lift * 0.9 - 5 * near, -slope * 0.95 + 0.030 * near * math.sin(t * 2.9) - 0.018 * moving + 0.007 * math.sin(self.roll * 0.9)
+        self.t = t
+        shine = round(self.power * 40) / 40
+        key = p["mate"], shine, round(flash * 12) / 12, *np.rint(self.light_on * 60).astype(int).tolist()
         if key != self.lit_key:                            # the light on the boat: only when it changes
             self.lit_key = key
-            self.lit_parts = [(np.minimum(255, px * np.concatenate([steady[0] * (1 + steady[2]) + near_ * np.float32(steady[1]), np.ones_like(near_[..., :1])], 2)).astype(np.uint8), u, v)
-                              for px, near_, u, v in self.crew(p["pose"], p["mate"])]
-        self.boat = [self.pose(px, MX - u, MY - v, *self.at) for px, u, v in self.lit_parts]
-        self.t = t
+            moon = np.float32(0.10 + 0.34 * self.dark + 0.10 * self.bright)
+            def lit(px, near_):
+                body, warm, cold = px
+                c = body[..., :3] * (np.maximum(self.light_on, 0.24) * (1 + flash) + near_ * np.float32(shine)) + warm * np.float32(shine) + cold * moon
+                return np.dstack([np.clip(c, 0, 255), body[..., 3:]]).astype(np.uint8)
+            self.lit_boat = lit(self.crew(p["mate"]), self.near)
+            self.lit_heads = []
+            for k, (px, mx, my) in enumerate(self.faces()):
+                h, w = px[0].shape[:2]
+                y0, x0 = round(NECK[k][1] - my), round(NECK[k][0] - mx)
+                self.lit_heads.append((lit(px, self.near[y0:y0 + h, x0:x0 + w]), mx, my))
+        posed = self.pose(self.lit_boat, MX, MY, *self.at)
+        self.boat, self.head = None, []
+        turn = 0.0
+        if p["giant"]:                                     # they look at it
+            turn = p["giant"][2] * (1 if p["giant"][1] else -1)
+        for k in range(2):
+            low = max(p["sleep"][k], p["nod"][k])
+            breath = math.sin(t * (1.25 if low > 0.5 else 0.9) + 2 * k)
+            look = (1 - low) * (0.05 * math.sin(t * 0.23 + 3 * k) + 0.03 * math.sin(t * 0.61 + k))
+            side = 1 if k == 0 else -1
+            self.head.append((NECK[k][0] + (1 - low) * (2.5 * math.sin(t * 0.23 + 3 * k) + 3.5 * turn) + 3 * low * side, NECK[k][1] + 7.5 * low + 0.7 * breath * (0.5 + low), look + 0.05 * turn * (1 - low) + 0.24 * low * side))
+        if posed is not None:
+            b, x0, y0 = posed[0].copy(), *posed[1:]
+            for k in range(1 + p["mate"]):
+                hx, hy, a = self.head[k]
+                px, mx, my = self.lit_heads[k]
+                q = self.pose(px, mx, my, *self.spot(hx, hy), self.at[2] + a)
+                if q is None:
+                    continue
+                c, u, v = q
+                l, r, o, e = max(u, x0), min(u + c.shape[1], x0 + b.shape[1]), max(v, y0), min(v + c.shape[0], y0 + b.shape[0])
+                if r <= l or e <= o:
+                    continue
+                c, part = c[o - v:e - v, l - u:r - u], b[o - y0:e - y0, l - x0:r - x0]
+                rgb_ = np.ascontiguousarray(part[..., :3])
+                cover(rgb_, c)
+                part[..., :3] = rgb_
+                part[..., 3] = np.maximum(part[..., 3], c[..., 3])
+            self.boat = b, x0, y0
         return super().water(t, max(wind, 0.95 * self.sea), rain, fog, clear, tones, flash, 0.0)
 
     def under_water(self, px):
@@ -576,11 +596,11 @@ class Boat(Lake):
         p = self.now_plan
         if p["beast"]:
             self.below(px, self.t, *p["beast"])
-        if self.boat[0]:
-            b, x0, y0 = self.boat[0]
+        if self.boat:
+            b, x0, y0 = self.boat
             foot = self.at[1] + 2
             top = math.ceil(foot) - SP
-            tall, wide = min(96, px.shape[0] - top), b.shape[1]
+            tall, wide = min(92, px.shape[0] - top), b.shape[1]
             edge = np.arange(0, tall + 12, 12).clip(0, tall)
             ry = foot - y0 - (edge + top + SP - foot) / 0.62
             dx = (1.2 + 3.0 * self.sea) * np.sin(edge * 0.13 - self.roll * 2.1) * np.minimum(1, edge / 24)
@@ -633,92 +653,180 @@ class Boat(Lake):
         d, c, k = np.array([-7, 0, 7, 14])[:, None], np.array([N[c] for c in "~^~-"])[:, None], np.array([0.7, 1.0, 0.8, 0.5])[:, None]
         self.put(x + d, SP + y - up + (d != 0), c, a * k * ((i % 3 > 0) | (d >= 0)), tone)
 
+    def shine(self, px, x, y, much, low=H):
+        """Light, added to the picture around a point."""
+        if much <= 0.01:
+            return
+        h, w = px.shape[:2]
+        x0, y0 = int(round(x - w / 2)), int(round(y - h / 2))
+        l, r, a, b = max(0, x0), min(W, x0 + w), max(0, y0), min(low, y0 + h)
+        if r > l and b > a:
+            part = self.canvas[PAD + a:PAD + b, PAD + l:PAD + r]
+            part[:] = np.minimum(255, part + (px[a - y0:b - y0, l - x0:r - x0] * np.uint16(256 * min(1.0, much)) >> 8))
+
+    def mist_band(self, t, which, top, much):
+        """The mist over the lake: a soft band that drifts."""
+        tones = self.air_tones
+        tone = np.clip(tones[3] * 0.46 + tones[2] * 0.42 + CREAM * 0.10 * self.bright + 16, 0, 255)
+        veil = self.veil[which]
+        at = int((t * (5.5 if which else -3.6)) % 1024)
+        part = self.canvas[PAD + top:PAD + top + veil.size[1], PAD:PAD + W]
+        im = Image.fromarray(np.ascontiguousarray(part))
+        im.paste(tuple(int(v) for v in tone), (0, 0, W, veil.size[1]), veil.crop((at, 0, at + W, veil.size[1])).point(lambda v: int(v * much)))
+        part[:] = im
+
+    def stand(self, t, kind, right, up, awake, since):
+        """It rises out of the lake, far away, and looks."""
+        px, eyes, foot = self.giant(kind)
+        body, _, cold = px
+        flip = right and kind == "neck"                  # its head turns to the boat
+        key = kind, flip, round(self.dark * 20), *np.rint(self.light_on * 40).astype(int).tolist()
+        if key != self.giant_key:
+            self.giant_key = key
+            tone = np.clip(self.air_tones[2] * 0.10 + self.air_tones[3] * 0.06, 0, 60)
+            c = np.dstack([np.clip(body[..., :3] * np.maximum(self.light_on * 0.7, 0.30) + tone + cold * np.float32(0.30 + 0.62 * self.dark), 0, 255), body[..., 3:]]).astype(np.uint8)
+            self.giant_px = c[:, ::-1] if flip else c
+        h, w = body.shape[:2]
+        x = (548 if right else 96) + 3 * math.sin(t * 0.17)
+        line = SP + 13                                    # the water where it stands
+        sink = (1 - up) * (foot + 14) + 1.6 * math.sin(t * 0.7)
+        y = line - foot + sink
+        posed = self.pose(self.giant_px, w / 2, 0.0, x, y, 0.012 * math.sin(t * 0.31))
+        if posed is None:
+            return
+        b, x0, y0 = posed
+        rows = y0 + np.arange(b.shape[0])
+        self.show(posed, (np.clip((line - rows) / 3, 0, 1) * 0.93)[:, None])
+        k = np.arange(26)                                # the water around it
+        u = x + (k - 12.5) * (w * 0.034)
+        self.put(u, line + 1.2 * np.sin(k * 1.9 + t * 1.3), np.where(k % 3, N["~"], N["-"]), 0.55 * min(1, up * 4) * (0.6 + 0.4 * np.sin(k * 2.1 + t)), CREAM * np.clip(self.level * 0.9, 0.3, 1))
+        blink = 1.0
+        for at in (13.5, 19.2, 19.8, 27.0, 33.4):
+            blink *= 1 - math.exp(-((since - at) / 0.11) ** 2)
+        for ex, ey in eyes:
+            ex = w - ex if flip else ex
+            if y + ey < line - 3:
+                self.shine(self.eye_px[kind], x - w / 2 + ex, y + ey, awake * blink * (0.80 + 0.2 * math.sin(t * 0.9)) * (0.55 + 0.45 * self.dark), line)
+                k = np.arange(5)
+                self.put(x - w / 2 + ex + 2 * np.sin(k * 2 + t * 2), line + 8 + k * 7 + 0.35 * (line - y - ey), N["-"], awake * blink * 0.55 * (1 - k / 6) * self.dark, rgb("d8d0a0"))
+
+    def wisps(self, t):
+        """Small lights over the water, at night. Nobody knows what they are."""
+        much = self.dark * (1 - 0.6 * min(1, self.sea * 1.3))
+        if much < 0.05:
+            return
+        for k in range(6):
+            x = W * ((k * 0.618 + 0.13) % 1) + 60 * math.sin(t * (0.050 + 0.011 * k) + k * 2.1) + 14 * math.sin(t * (0.31 + 0.05 * k) + k)
+            high = 15 + 11 * math.sin(t * (0.19 + 0.03 * k) + k * 1.7) + 3 * math.sin(t * 0.83 + k)
+            y = SP + 13 + 5 * (k % 3)
+            a = much * clip(0.45 + 0.75 * math.sin(t * (0.23 + 0.04 * k) + k * 2.9))
+            self.shine(self.wisp_px, x, y - high, a * (0.50 + 0.16 * (k % 3)))
+            j = np.arange(3)
+            self.put(x + 1.5 * np.sin(t * 2 + j * 2), y + high * 0.5 + 6 + j * 6, N["-"], a * 0.45 * (1 - j / 4), rgb("9fe0b0"))
+
+    def wire(self, x, y, wide, much, tone):
+        """A thin line, a point of the picture for each row. x, y, wide: along the line."""
+        q = np.arange(math.ceil(min(y[0], y[-1])), math.floor(max(y[0], y[-1])) + 1)
+        way = np.argsort(y)
+        u, r = np.interp(q, y[way], x[way]), np.interp(q, y[way], np.broadcast_to(wide, y.shape)[way])
+        steep = np.sqrt(1 + np.gradient(u) ** 2) if len(q) > 2 else 1.0
+        r = r * steep
+        i = np.floor(u).astype(int)[:, None] + np.arange(-3, 4)
+        a = np.clip(r[:, None] - np.abs(i + 0.5 - u[:, None]) + 0.5, 0, 1) * np.minimum(1, r * 2)[:, None] * much
+        ok = (i >= -PAD) & (i < W + PAD) & (q[:, None] > -PAD) & (q[:, None] < H + PAD)
+        rows = np.broadcast_to(q[:, None], i.shape)[ok] + PAD
+        cols, a = i[ok] + PAD, a[ok].astype(F)[:, None]
+        old = self.canvas[rows, cols].astype(F)
+        self.canvas[rows, cols] = np.clip(old + (tone - old) * a, 0, 255)
+
     def life(self, t, flash):
         p = self.now_plan
+        cream = CREAM * np.clip(self.level * 1.1, 0.35, 1)
+        self.mist_band(t, 0, SP - 54, 0.86 + 0.10 * math.sin(t * 0.05))
+        if p["giant"]:
+            self.stand(t, *p["giant"])
+        self.wisps(t)
+        self.mist_band(t, 1, SP - 34, 0.60 + 0.14 * math.sin(t * 0.043 + 2))
+        if self.fog_now > 0.02:
+            super().fog(t, self.fog_now * 0.8, self.air_tones)
         self.foam(t)
         x, y, angle = self.at
-        cream = CREAM * np.clip(self.level * 1.1, 0.35, 1)
         if p["beast"]:                                     # bubbles
-            kind, left, bx, by = p["beast"]
+            _, _, bx, by = p["beast"]
             i = np.arange(14)
             lap, f = np.divmod(i / 14 + t * 0.34, 1)
             u = bx + (self.again(i * 0.618 % 1, lap) - 0.5) * 240
-            self.put(u + 4 * np.sin(f * 9 + i), SP + by - 30 - f * 44, np.where(f < 0.35, N["."], np.where(f < 0.8, N["o"], N["O"])), 0.75 * np.sin(np.pi * f), cream * 0.8 + rgb("8ec07c") * 0.2)
-        # the light of the lamp on the water
-        lx, ly = self.spot(*LAMP)
-        k = np.arange(30)
-        wide = 5 + k * 0.9
-        a = self.power * (0.95 - k / 36) * (0.55 + 0.45 * np.sin(k * 2.3 + self.flow * 5.5) * np.sin(k * 1.1 - self.flow * 3.1))
-        self.put(lx + wide * np.sin(k * 2.4 + self.flow * (0.7 + 0.03 * k)), BY + 22 + k * 2.7, np.where(k % 3, N["~"], N["="]), a * (0 < lx < W), rgb("ffc45a"))
-        ends = [(TIP, 1, "")]
-        if p["mate"]:
-            ends.append(((2 * MX - TIP[0] + 0.5 * GW, TIP[1]), -1, "mate"))
-        for (tx, ty), way, who in ends:                    # lines and floats
-            if p["cast"] <= 0:
-                continue
-            sx, sy = self.spot(tx, ty)
-            fx = x + way * (225 + 6 * math.sin(t * 0.21 + way))
-            fx = sx + (fx - sx) * p["cast"]
-            up = float(self.swell(fx, 72.0))
+            self.put(u + 4 * np.sin(f * 9 + i), SP + by - 30 - f * 44, np.where(f < 0.35, N["."], np.where(f < 0.8, N["o"], N["O"])), 0.6 * np.sin(np.pi * f), cream * 0.8 + rgb("8ec07c") * 0.2)
+        swing = 0.10 * math.sin(t * 1.37) * (0.35 + self.sea) + 0.05 * math.sin(t * 0.83 + 1) - angle * 1.6
+        hx, hy = self.spot(*HOOK)
+        lx, ly = hx - 15 * math.sin(swing), hy + 15 * math.cos(swing)
+        k = np.arange(26)                                  # the light of the lantern on the water
+        wide = 5 + k * 0.8
+        a = self.power * (0.95 - k / 31) * (0.55 + 0.45 * np.sin(k * 2.3 + self.flow * 5.5) * np.sin(k * 1.1 - self.flow * 3.1))
+        self.put(lx + wide * np.sin(k * 2.4 + self.flow * (0.7 + 0.03 * k)), BY + 20 + k * 2.7, np.where(k % 3, N["~"], N["="]), a * (0 < lx < W), rgb("ffc45a"))
+        rod = rgb("c08a50") * np.clip(self.light_on * 1.1 + 0.45 * self.power * np.array([1, 0.8, 0.55], F), 0.2, 1.1)
+        for who, (hand, tip, out) in enumerate(RODS[:1 + p["mate"]]):          # rods, lines and floats: they go away from us
             dip = 0.0
+            nib = max(0, math.sin(t * 0.37 + who * 2) - 0.93) * 40 * abs(math.sin(t * 6))          # something small nibbles
             if p["beast"]:
-                dip = 6 * math.exp(-((p["beast"][2] - fx) / 90) ** 2) * (0.6 + 0.4 * math.sin(t * 5))
-            nib = max(0, math.sin(t * 0.37 + way * 2) - 0.93) * 55 * abs(math.sin(t * 6))                    # something small nibbles
-            fy = SP + 72 - up + dip + nib + 0.8 * math.sin(t * 1.7 + way)
-            fy = sy + 12 + (fy - sy - 12) * p["cast"]
-            q = np.arange(int(sy) + 1, max(int(sy) + 2, int(fy) - 9))
-            f = (q - sy) / max(1, fy - 9 - sy)
-            u = sx + (fx - sx) * (f ** 1.7) + 0.5
-            ok = (u > 1) & (u < W - 2) & (q > 0) & (q < H - 1)
-            q, u = q[ok], u[ok]
-            i, part = u.astype(int), (u % 1).astype(F)[:, None]
-            for d, m in ((0, 1 - part), (1, part)):
-                old = self.canvas[PAD + q, PAD + i + d]
-                self.canvas[PAD + q, PAD + i + d] = old + (cream - old) * m * 0.55
-            if p["cast"] > 0.9:                              # rings around it
-                f = (t * 0.33 + np.array([0, 0, 0.5, 0.5]) + (way > 0) * 0.2) % 1
-                side = np.array([-1, 1, -1, 1])
-                self.put(fx + side * (7 + f * 13), fy + 1, np.where(side < 0, N["("], N[")"]), 0.55 * (1 - f) * (p["cast"] - 0.9) * 10, cream)
-            self.show(self.pose(self.lighted(self.bob, 0.25 * self.power), 10.5, 19, fx, fy, 0.10 * math.sin(t * 1.3 + way)))
-        for posed in self.boat:
-            if posed is None:
-                continue
-            b, _, y0 = posed
-            line = y0 + np.arange(b.shape[0]) - self.at[1]                                                    # what is under water is seen dimly
-            self.show(posed, np.clip(1 - (line - 1) / 5, 0.0, 1)[:, None])
-        k = np.arange(40)                                  # the water at the boat
-        u = -128 + k * 6.6
+                dip = 5 * math.exp(-((p["beast"][2] - x - out * 2) / 90) ** 2) * (0.6 + 0.4 * math.sin(t * 5))
+            low = 5 * p["sleep"][who] + 1.0 * math.sin(t * 0.8 + who)
+            q = np.linspace(0, 1, 14)
+            rx = hand[0] + (tip[0] - hand[0]) * q ** 1.15
+            ry = hand[1] + (tip[1] + low + 0.6 * (dip + nib) - hand[1]) * q ** 0.94
+            points = np.array([self.spot(a_, b_) for a_, b_ in zip(rx, ry)])
+            sx, sy = points[-1]
+            if p["cast"] > 0:
+                deep = 27.0 + 5 * who                       # how far away the float is
+                fx = sx + (out + 5 * math.sin(t * 0.21 + who)) * p["cast"]
+                fy = SP + deep - 0.9 * float(self.swell(fx, deep)) + 0.7 * dip + 0.5 * nib + 0.6 * math.sin(t * 1.7 + who)
+                fy = sy + 14 + (fy - sy - 14) * p["cast"]
+                f = np.linspace(0, 1, 24)
+                self.wire(sx + (fx - sx) * f ** 1.5, sy + (fy - 4 - sy) * f, 0.34, 0.75, cream)
+                if p["cast"] > 0.9:                          # rings around it
+                    f = (t * 0.30 + np.array([0, 0, 0.5, 0.5]) + who * 0.2) % 1
+                    side = np.array([-1, 1, -1, 1])
+                    self.put(fx + side * (5 + f * 12), fy + 1, np.where(side < 0, N["("], N[")"]), 0.45 * (1 - f) * (p["cast"] - 0.9) * 10, cream)
+                self.shine(self.eye_px["neck"], fx, fy - 2, 0.85 * p["cast"] * (0.35 + 0.65 * self.lamp_on) * (0.8 + 0.2 * math.sin(t * 1.9 + who)))         # a small light on the float
+                self.put(fx, fy, N["o"], 0.95, rgb("fb4934") * np.clip(self.light_on + 0.4, 0.5, 1))
+            self.wire(points[:, 0], points[:, 1], np.linspace(1.35, 0.55, 14), 1.0, rod)
+        if self.boat is not None:
+            b, _, y0 = self.boat
+            line = y0 + np.arange(b.shape[0]) - y                                                    # what is under water is seen dimly
+            self.show(self.boat, np.clip(1 - (line - 1) / 5, 0.0, 1)[:, None])
+        px, mx, my = self.lantern
+        self.show(self.pose(px * np.append(np.ones(3) * (0.30 + 0.78 * self.power), 1).astype(F), mx, my, hx, hy, swing))
+        k = np.arange(42)                                  # the water at the boat
+        u = -118 + k * 5.75
         c, s = math.cos(angle), math.sin(angle)
-        self.put(x + u * c, y + 3 + 0.35 * u * s + 1.4 * np.sin(k * 1.7 + self.roll * 2.6), np.where(np.sin(k * 0.9 + self.roll * 1.9) > 0.2, N["~"], N["-"]),
+        self.put(x + u * c, y + 3 - 5 * np.abs(u / 118) ** 4 + 0.35 * u * s + 1.4 * np.sin(k * 1.7 + self.roll * 2.6), np.where(np.sin(k * 0.9 + self.roll * 1.9) > 0.2, N["~"], N["-"]),
                  (0.42 + 0.40 * self.sea) * (0.6 + 0.4 * np.sin(k * 0.63 - self.roll * 1.3)), cream * 0.92)
-        self.halo_(lx, ly)
+        self.shine(self.shine_px, lx, ly, self.power)
         self.dreams(t, p)
 
-    def halo_(self, x, y):
-        """The light around the lamp."""
-        h, w = self.shine_px.shape[:2]
-        x0, y0 = int(round(x - w / 2)), int(round(y - h / 2))
-        l, r, a, b = max(0, x0), min(W, x0 + w), max(0, y0), min(H, y0 + h)
-        if r > l and b > a:
-            part = self.canvas[PAD + a:PAD + b, PAD + l:PAD + r]
-            part[:] = np.minimum(255, part + (self.shine_px[a - y0:b - y0, l - x0:r - x0] * np.uint16(256 * self.power) >> 8))
+    def fog(self, *_):
+        """The fog is behind the boat: life() draws it."""
+
+    def crown(self, who):
+        """The top of a hat, on the screen."""
+        hx, hy, a = self.head[who]
+        return self.spot(hx + HAT[0] * math.cos(a) - HAT[1] * math.sin(a), hy + HAT[0] * math.sin(a) + HAT[1] * math.cos(a))
 
     def dreams(self, t, p):
-        """What happens around the hats: z z Z, the bird, and !"""
-        hx, hy = self.spot(*HAT)
-        for doze, sx, sy, way in ((p["doze"], hx + 18, hy + 16, 1), (p["mate_doze"], *self.spot(2 * MX - HAT[0] - 16, HAT[1] - 2), -1)):
-            if doze is None:
+        """What happens around the hats: z z Z, and the bird."""
+        for who in range(1 + p["mate"]):
+            if p["doze"][who] is None:
                 continue
+            sx, sy = self.crown(who)
+            way = -1 if who else 1
             for k in range(3):
-                f = (t * 0.21 + k / 3) % 1
-                if doze > f / 0.21:
-                    self.show(self.pose(self.sleepy[k] * np.append(np.ones(3) * np.clip(self.level * 1.3, 0.7, 1), 1).astype(F), 5, 8, sx + way * (8 + f * 26 + 5 * math.sin(f * 7 + k)), sy - f * 52, 0.25 * math.sin(f * 6 + k)),
-                              math.sin(math.pi * min(1, f * 1.15)) ** 0.7 * 0.95)
-        if p["oh"] > 0.01:
-            for ok, bx, by in ((p["pose"] == "awake", *self.spot(HAT[0] - 2, HAT[1] - 27)), (p["mate"] == "awake", *self.spot(2 * MX - HAT[0] + 2, HAT[1] - 36))):
-                if ok:
-                    self.show(self.pose(self.oh, self.oh.shape[1] / 2, self.oh.shape[0] - 5, bx, by - 3 * abs(math.sin(t * 4)), 0.12 * math.sin(t * 6)), p["oh"])
+                f = (t * 0.17 + k / 3) % 1
+                if p["doze"][who] > f / 0.17:
+                    self.show(self.pose(self.sleepy[k] * np.append(np.ones(3) * np.clip(self.level * 1.2, 0.6, 1), 1).astype(F), 4, 7, sx + way * (24 + f * 24 + 5 * math.sin(f * 7 + k)), sy + 14 - f * 50, 0.25 * math.sin(f * 6 + k)),
+                              math.sin(math.pi * min(1, f * 1.15)) ** 0.7 * 0.7)
         if p["bird"]:
+            hx, hy = self.crown(0)
+            hy += 2
             since, after, left = p["bird"]
             tilt = 0.0
             if after > 0:                                  # they wake up, and it flies away
@@ -736,7 +844,7 @@ class Boat(Lake):
                 x, y, tilt = hx, hy - (4 * math.sin(math.pi * hop) if hop < 1 and chance(self.visit, n, "hops") < 0.6 else 0), self.at[2]
             name = "sit" if not flying else "up" if math.sin(t * 17) > 0 else "down"
             px = self.birds[name, look]
-            self.show(self.pose(self.lighted(px, 0.55 * self.power if not flying else 0.2 * self.power), px.shape[1] / 2, px.shape[0] - 3, x, y, tilt))
+            self.show(self.pose(self.lighted(px, 0.25 * self.power if not flying else 0.2 * self.power), px.shape[1] / 2, px.shape[0] - 2, x, y, tilt))
 
     def frame(self, t, p, hour):
         step = 0 if self.last is None else min(0.5, max(0, t - self.last))

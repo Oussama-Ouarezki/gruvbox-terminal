@@ -13,6 +13,7 @@ return {
     vim.g.gruvbox_material_foreground = "material"
     vim.g.gruvbox_material_enable_italic = 1
     vim.g.gruvbox_material_transparent_background = 1 -- let kitty show through
+    vim.g.gruvbox_material_colors_override = vim.tbl_extend("force", vim.empty_dict(), require "custom.look") -- bin/terminal-look
 
     -- Apply the colorscheme
     vim.cmd("colorscheme gruvbox-material")
